@@ -2,6 +2,8 @@
 
 Alternative graphical interface for Faust's [LFO pack](https://github.com/LaP0573/open-field-packs/tree/main/lfo) for the Teenage Engineering OP-1 Field, running [open-field](https://github.com/LaP0573/open-field). Retains the four-LFO architecture and replaces the original UFO graphics with vertically scrolling modulation displays.
 
+**[Download LFO Extended v111 — lfo.pack](https://github.com/iofthebehodler/lfo-extended/raw/refs/heads/main/dist/lfo.pack)**
+
 ## Screenshots
 
 ![TREMOLO, VALUE, RANDOM, VELOCITY](screenshots/lfo-v111-overview-a.webp)
@@ -19,7 +21,7 @@ Alternative graphical interface for Faust's [LFO pack](https://github.com/LaP057
 
 ## Installation
 
-[Download lfo.pack](dist/lfo.pack) (v111; available once the binary has been uploaded).
+Download the compiled pack above. No compilation is required.
 
 Requires compatible open-field firmware and base.pack. Development used OP-1 Field OS 1.7.3; other firmware versions have not been verified. The internal pack name is `lfo`: this is a replacement for the original LFO pack, not an additional pack to install beside it.
 
