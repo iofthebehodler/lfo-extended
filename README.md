@@ -2,6 +2,13 @@
 
 Alternative graphical interface for Faust's [LFO pack](https://github.com/LaP0573/open-field-packs/tree/main/lfo) for the Teenage Engineering OP-1 Field, running [open-field](https://github.com/LaP0573/open-field). Retains the four-LFO architecture and replaces the original UFO graphics with vertically scrolling modulation displays.
 
+## Screenshots
+
+![TREMOLO, VALUE, RANDOM, VELOCITY](screenshots/lfo-v111-overview-a.webp)
+
+![MIDI, ELEMENT, VALUE, RANDOM](screenshots/lfo-v111-overview-b.webp)
+
+
 ## Version 111
 
 - VALUE and TREMOLO: rate-dependent oscillating waveforms, scaled to fit their lanes.
