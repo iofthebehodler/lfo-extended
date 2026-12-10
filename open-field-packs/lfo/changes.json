@@ -1,0 +1,560 @@
+{
+  "changes": [
+    {
+      "version": 111,
+      "date": "2026-12-09",
+      "items": [
+        "Relabel MIDI destination heading from MULTI to CC 1-4 in all four encoder colors; preserve the existing glyph height, stroke, placement, and all rendering and audio behavior. Update literal picture byte counts."
+      ]
+    },
+    {
+      "version": 110,
+      "date": "2026-12-09",
+      "items": [
+        "VALUE, TREMOLO and RANDOM: reduce the maximum slow-rate stroke scale by 35% (30000 to 19500; ~18000 to 11700), retain 1600 minimum and existing rate mapping. Normalize periodic amount using the native parameter descriptors, use the exact full-scale centerline excursion after accounting for the stroke, and center VALUE/TREMOLO strips without their quarter-pixel bias. RANDOM remains an independent display-only oscillator; its range allows both edges, but a particular random history need not contain extrema. Keep all other renderers, clocks, artwork, audio hooks and loader safeguards unchanged."
+      ]
+    },
+    {
+      "version": 109,
+      "date": "2026-12-09",
+      "items": [
+        "MIDI: replace symbolic waveform with four contiguous, centered shade bands from the native CC table at 0x0802e3e0 (four words, low halfwords). 16 x 128 ms history intervals plus partial top interval, 23 px maximum per band, 92 px combined. Read-only GUI polling and raw/decoded diagnostics. Preserve all other LFOs and audio code. Native table access verified against firmware vtables and disassembly; live CC encoding and hardware graphics performance not yet tested."
+      ]
+    },
+    {
+      "version": 108,
+      "date": "2026-12-09",
+      "items": [
+        "Fix confirmed v107 loader rejection: unresolved _memset. Supply a pack-local C ABI implementation with volatile byte stores; eliminate redundant block zero-initialization and preserve the invalid-read zero result. Check compiled pack for the known symbol before publishing. Preserve v107 display timing and audio processing. Blackfin build and hardware registration unverified."
+      ]
+    },
+    {
+      "version": 107,
+      "date": "2026-12-09",
+      "items": [
+        "Loader compatibility test: use explicit fixed-step binary quotient/remainder for TREMOLO elapsed-time fractional ticks and bounded RANDOM catchup. Avoid unbounded subtract loops that might introduce an unsupported compiler runtime helper. Preserve v106 display clocks, calibration, renderers and audio code. Exact loader rejection remains unknown without the startup log. Blackfin compilation and device registration not verified."
+      ]
+    },
+    {
+      "version": 106,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: independent settings-driven display-only LCG sample-and-hold history; no per-note, voice pointer, or audio phase dependency. Retain full-height v105 geometry and amount/rate width mapping, approximate nominal timing, and catch up using scheduled timestamps. Targets no longer claim exact individual voice modulation correspondence.",
+        "TREMOLO: latch stable measured rate per slot/encoder/RATE; one shared phase accumulator for nominal and calibrated speeds, elapsed-time advancement without 100 ms frame clamp. Retain 16 Hz visual cap and distinct fastest sync bins. Cached rate is not refreshed for tempo changes until RATE changes or LFO is disabled. Preserve audio hooks and all other LFO renderers."
+      ]
+    },
+    {
+      "version": 105,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: retain the accepted target through note resets and voice/owner switches; rebase the phase observer, only publish subsequent genuine wrap-triggered target changes. Preserve history through transient source loss.",
+        "Expand target history to 256 entries; render all 132 rows, suppress zero-height connectors, coarsen to 16 time bands only if the existing 32-strip budget is exceeded. Preserve all other renderers and audio processing. Hardware/Blackfin untested."
+      ]
+    },
+    {
+      "version": 104,
+      "date": "2026-12-09",
+      "items": [
+        "VELOCITY: replace tapered ribbon with centered held-width rectangles. Each new captured note-on sets the width, retaining its value through note-off and idle until the next captured note. Continuous 2048 ms history with square transitions. Preserve history when leaving/re-entering the same sound page.",
+        "Full-scale captured velocity at full modulation amount spans the established 92 px lane (46 px each side); retain larger absolute amount scaling at note capture. Preserve audio capture and all other renderers; synth only, rapid events can merge between GUI frames. Blackfin compilation and hardware untested."
+      ]
+    },
+    {
+      "version": 103,
+      "date": "2026-12-09",
+      "items": [
+        "VELOCITY option E: replace horizontal impulses with a centered variable-width ribbon using the existing 32 colored strips. Keep the v102 genuine note capture and larger absolute modulation-amount mapping. Width grows from 1.5Q to 12Q (approximately 3.9 to 31.2 pixels) and tapers over 320 ms in 64 ms history bands; overlapping envelopes use the maximum. Retain a 2.048 s wall-clock history and a thin idle baseline. No audio-side changes.",
+        "Preserve all other v102 renderers, input handling, firmware hooks and artwork. Synth only, as in v102; extremely rapid notes may still merge between GUI reads. Blackfin compilation and hardware untested."
+      ]
+    },
+    {
+      "version": 102,
+      "date": "2026-12-09",
+      "items": [
+        "VELOCITY option C: centered baseline and genuine note-on velocity impulses with fixed 2.048 s scrolling history. Capture signed input level at stock velocity method using checked entry jump and prologue bridge; return original method result unchanged. Support native and additional synth instances, most recently triggered voice. Scale impulse length by larger absolute volume/parameter amount; retain existing slot colors. No invented idle events.",
+        "Preserve v101 TREMOLO, VALUE, RANDOM, ELEMENT and MIDI visuals. Drum velocity not instrumented; first version shows a baseline there. GUI note polling may merge very rapid/polyphonic events. Hardware and Blackfin compilation not verified."
+      ]
+    },
+    {
+      "version": 101,
+      "date": "2026-12-09",
+      "items": [
+        "TREMOLO: cache the measured native oscillator step per sound and encoder, keyed to the stored RATE value. Continue the same elapsed-time visual clock when the native lamp moves to another LFO. Invalidate on RATE changes, disable or type change; preserve the nominal fallback for unmeasured settings and the existing 16 Hz visual cap. Add GUI-only source/rate change diagnostics. Preserve all other LFOs and audio processing."
+      ]
+    },
+    {
+      "version": 100,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: advance the plot on the GUI wall clock independently of native oscillator phase or note activity. Preserve genuine target-change history and extend the last valid target when DSP publication pauses.",
+        "ELEMENT: advance the 64 ms history tick independently of sample publication, extending the last valid amount-scaled sample during idle. Triple stroke width with existing column bounds. Preserve v99 source gains, audio capture, and other LFOs."
+      ]
+    },
+    {
+      "version": 99,
+      "date": "2026-12-09",
+      "items": [
+        "ELEMENT: fixed display-only gain after signed AMOUNT: G-FORCE unchanged (1x), INPUT and ENV 16x, SUM 24x. Clamp to signed Q15 before storing history; no automatic normalization or audio changes. Gains provisional based on v98 captured ranges.",
+        "Preserve v98 capture, scroll, geometry, RANDOM idle handling, VALUE and TREMOLO. Archive and integer range checks passed; compilation and hardware untested."
+      ]
+    },
+    {
+      "version": 98,
+      "date": "2026-12-09",
+      "items": [
+        "ELEMENT: capture first processed source sample from stock source routine, via verified 8-byte DDR jump and prologue bridge; publish by oscillator object, display signed amount-scaled rolling trace with fixed 2.048 s window. Synth only for display; Q31 interpretation and source behavior provisional.",
+        "RANDOM: retain v97 target selection and v96 geometry. Freeze the scroll clock when the actual phase stops or the native pointer is temporarily unavailable; resume upon phase advancement, never invent random targets.",
+        "VALUE and TREMOLO unchanged. Firmware-specific patch integrity checked; Blackfin compilation and hardware untested."
+      ]
+    },
+    {
+      "version": 97,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: decode stock destination category and target mask using the firmware apply and mask helpers at 0x8d50cd80 / 0x8d50cd46, and stock synth/FX capability tables. Read selected raw target lane rather than fixed lane 2. ALL uses first active lane as a representative. Preserve v96 step geometry; log selection and history. Synth only, hardware unverified."
+      ]
+    },
+    {
+      "version": 96,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: render whole-pixel held time bands and a single-row positive-scale axis-aligned connector. No interpolation, rotated connectors, or overlapping thick connector time spans. Keep v95 source capture and vertical width/amount scaling unchanged. Event diagnostics marked LFO96 EVENT; source diagnostics remain LFO95. Target-lane/audio correspondence remains provisional."
+      ]
+    },
+    {
+      "version": 95,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: accept aligned native objects in the stock 0x11900000..0x11907fff internal RAM bank as well as external RAM. Retain exact vtable check and report observed header on native or extra source reads. No renderer or audio DSP changes; target lane selection remains provisional."
+      ]
+    },
+    {
+      "version": 94,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: add read-only native synth voice and FX oscillator pointer access derived from the supplied OS 1.7.3 note-reset routine, guarded by range/alignment and exact vtable checks. Log native/extra source addresses, destination/parameter and all four packed target and working words on changes. Restore v92 connector width because v93 did not resolve the reported intermediate values. Target lane selection remains provisional; no audio, VALUE or TREMOLO changes."
+      ]
+    },
+    {
+      "version": 93,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM diagnostic: narrow horizontal connectors to about 4 pixels, retaining vertical stroke width, source tracking and rate/amount behavior from v92. Log each history insertion and every observed source-word change in addition to periodic snapshots. No change to audio DSP, VALUE or TREMOLO. Native RANDOM access still unresolved."
+      ]
+    },
+    {
+      "version": 92,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: revert v91 audio-thread publication hooks; use the v89 diagnostic source directly, without requiring a stationary phase. Accept at most one changed target per observed wrap, keep GUI history on missing samples and note changes, and add bounded LFO92 source-status diagnostics. Primary native and drum RANDOM still unavailable; FX source and lane mapping provisional. VALUE/TREMOLO unchanged."
+      ]
+    },
+    {
+      "version": 91,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: publish held word-4 target after normal audio-thread apply, once at phase wrap or source/note initialization. GUI reads a packed word rather than racing the live phase; preserve history during missing reads. Additional synth RANDOM only; FX oscillator and lane mapping still provisional, primary native lamp unsupported. No changes to modulation DSP or VALUE/TREMOLO rendering."
+      ]
+    },
+    {
+      "version": 90,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: draw discrete source targets from the additional oscillator object (word 4 low signed halfword); AMP target mapping supported by v89 trace. No destination scratch monitoring, no interpolation or settling filter. FX uses its own oscillator object; FX and other target lane selection provisional. Primary native lamp and drum remain unavailable. Preserve existing width, geometry and VALUE/TREMOLO rendering."
+      ]
+    },
+    {
+      "version": 89,
+      "date": "2026-12-09",
+      "items": [
+        "Diagnostic only: sample the 12 state words of an existing extra RANDOM voice and FX oscillator object, without reading destination buffers. Restore the original synth audio stubs; do not modify the native RANDOM dispatch. Show a neutral centered line until a source field is verified. VALUE and TREMOLO rendering unchanged."
+      ]
+    },
+    {
+      "version": 88,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: eliminate forced timeout and require stable plateau before recording a step; backdate to onset; discard unconfirmed fast transitions.",
+        "RANDOM ENV: center using observed signed settled range. AMP: sample candidate native voice-level R5 signal in existing envelope hook, with bounded LFO88 diagnostics; hardware validation required. VALUE/TREMOLO unchanged."
+      ]
+    },
+    {
+      "version": 87,
+      "date": "2026-12-09",
+      "items": [
+        "Compatibility attempt: replace indexed timing tables and zero-initialized diagnostic stack array with scalar operations; preserve v86 RANDOM timing/history and capture mapping. Add serial tags to scratch diagnostic."
+      ]
+    },
+    {
+      "version": 86,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: stage and commit one settled transition at intermediate/slow rates; retain history across unavailable samples.",
+        "RANDOM: rate-scaled time window and no extrapolation into overwritten history.",
+        "RANDOM: align SYN/ENV capture parameter boundaries with displayed labels; log full native voice scratch for diagnosis. Preserve measured FX1 mapping. VALUE and TREMOLO unchanged."
+      ]
+    },
+    {
+      "version": 85,
+      "date": "2026-12-09",
+      "items": [
+        "RANDOM: native synth/envelope scratch capture after the stock voice apply, using existing audio hook sites.",
+        "RANDOM: accept inferred FX parameter bins, longer history at slow rates, mirrored rate-width curve and cap stroke to keep steps visible.",
+        "RANDOM: bounded LFO85 source/value diagnostic; no fabricated transitions. VALUE and TREMOLO unchanged."
+      ]
+    },
+    {
+      "version": 84,
+      "date": "2026-12-09",
+      "items": [
+        "Replace independent RANDOM preview with a read-only trace of the verified isolated native synth RANDOM FX1 route (raw parameter 3449). Group the measured FX smoothing into a 120 ms transition window; unsupported routes display neutral rather than synthetic events. Retain LFO82 diagnostics and v83 width/depth/clipping. VALUE and TREMOLO unchanged."
+      ]
+    },
+    {
+      "version": 83,
+      "date": "2026-12-09",
+      "items": [
+        "Apply the VALUE/TREMOLO stroke-width endpoints to RANDOM using its provisional inverse raw-rate mapping; absolute depth scales the available horizontal excursion. Clip stepped connectors at the vertical history boundary and constrain full stroke to each column.",
+        "Keep the v82 preview timing and LFO82 diagnostics unchanged pending native RANDOM measurements. No VALUE, TREMOLO or audio changes."
+      ]
+    },
+    {
+      "version": 82,
+      "date": "2026-12-09",
+      "items": [
+        "Render RANDOM as a vertically scrolling sample-and-hold history, using independent provisional GUI random values and a raw-rate preview clock. Reuse the existing vector strips for orthogonal jumps and a fixed thin stroke. Preserve VALUE and TREMOLO from v81.",
+        "Read-only LFO82 diagnostics for an isolated native synth RANDOM: latch, rate descriptor, note count, route and synth FX scratch values when routed to FX. Native timing and value encoding remain to be validated. No audio changes."
+      ]
+    },
+    {
+      "version": 81,
+      "date": "2026-12-09",
+      "items": [
+        "Use absolute signed VALUE depth and the larger of the absolute pitch/volume TREMOLO amounts; preserve existing geometry and clipping limits.",
+        "Bridge repeated native VALUE phase samples with last measured velocity and bounded recovery; advance TREMOLO immediately at new rates and bridge brief zero-step reads. Bound delayed-frame advancement instead of zeroing it. No audio or RANDOM changes."
+      ]
+    },
+    {
+      "version": 80,
+      "date": "2026-12-09",
+      "items": [
+        "Enable native VALUE phase and measured TREMOLO step clock on the free-running rate branch as well as supported synced divisions. Preserve v79 width, density and amplitude geometry.",
+        "Limit measured free VALUE phase advances above 16 Hz to readable motion where GUI samples resolve the native cycle; retain fallback when native TREMOLO step is zero. No audio changes."
+      ]
+    },
+    {
+      "version": 79,
+      "date": "2026-12-09",
+      "items": [
+        "Separate VALUE (8192) and TREMOLO (16384) sync boundaries based on measured division bins; read stock rate descriptor maximum and mirror free-running visual rate and spatial density. Preserve native sync timing at readable rates; cap the fastest two divisions at distinct 12/16 Hz visual frequencies.",
+        "Smooth the width curve through evenly spaced division centers and continuously across free rate; raise minimum width to 1600 and slow-end maximum to 30000 Q10 units.",
+        "Limit sine amplitude using full transformed stroke width and the nearest quarter-screen boundary, for all LFO waveforms. No audio changes."
+      ]
+    },
+    {
+      "version": 78,
+      "date": "2026-12-09",
+      "items": [
+        "Map VALUE and TREMOLO waveform widths to the two branches of the rate control: minimum at sync 8 and maximum free rate, maximum at sync 1 and adjacent free rate. Preserve v74 width endpoints and RANDOM behavior.",
+        "Cap native TREMOLO visual frequency at 16 Hz rather than freezing above 25 Hz; preserve audio and VALUE synchronization."
+      ]
+    },
+    {
+      "version": 77,
+      "date": "2026-12-09",
+      "items": [
+        "Use measured native TREMOLO step timing (88200 steps per second) and elapsed milliseconds to drive isolated native synth TREMOLO without note-on phase jumps; hold phase at zero step or >=25 Hz to avoid display aliasing. Remove v76 logging. Preserve VALUE tracking, thickness and other graphics."
+      ]
+    },
+    {
+      "version": 76,
+      "date": "2026-12-08",
+      "items": [
+        "Restore pre-v75 TREMOLO animation; diagnostic samples include note-start counter, with 1024 sample cap. Preserve VALUE direct synchronization and v74 thickness."
+      ]
+    },
+    {
+      "version": 74,
+      "date": "2026-12-08",
+      "items": [
+        "Reduce maximum periodic waveform width by 25%, retaining minimum.",
+        "Read-only native synth TREMOLO state diagnostic; preserve VALUE phase tracking and other animations."
+      ]
+    },
+    {
+      "version": 73,
+      "date": "2026-12-08",
+      "items": [
+        "Experimental direct phase tracking for isolated native synth VALUE in the logged parameter configuration; preserve estimated animation elsewhere. Remove v72 logging."
+      ]
+    },
+    {
+      "version": 71,
+      "date": "2026-12-08",
+      "items": [
+        "Replace division in v70 width interpolation with fixed-point multiply and shift; preserve thickness endpoints."
+      ]
+    },
+    {
+      "version": 69,
+      "date": "2026-12-08",
+      "items": [
+        "Expand periodic waveform horizontal stroke range to approximately 1.6\u201319.5 pixels, preserving scroll rate, wavelength, amplitude and symbolic non-periodic displays."
+      ]
+    },
+    {
+      "version": 68,
+      "date": "2026-12-08",
+      "items": [
+        "Double maximum visual scroll rate for periodic LFOs, tapering to unchanged slowest rate.",
+        "Vary horizontal waveform stroke width inversely with rate for VALUE, RANDOM and TREMOLO. Preserve symbolic displays and all artwork."
+      ]
+    },
+    {
+      "version": 67,
+      "date": "2026-12-05",
+      "items": [
+        "Display a small dark grey NONE placeholder at the destination heading of inactive slots, retaining v65 waveform thickness."
+      ]
+    },
+    {
+      "version": 65,
+      "date": "2026-12-05",
+      "items": [
+        "Reduce waveform horizontal thickness by 20% relative to v64 while preserving alignment and all other v64 behavior."
+      ]
+    },
+    {
+      "version": 63,
+      "date": "2026-12-05",
+      "items": [
+        "Increase waveform horizontal thickness by 25% relative to v62, retaining scroll speed and segment alignment."
+      ]
+    },
+    {
+      "version": 62,
+      "date": "2026-12-05",
+      "items": [
+        "Restore v59 waveform line thickness and horizontal alignment while retaining v61 scroll speed."
+      ]
+    },
+    {
+      "version": 61,
+      "date": "2026-12-05",
+      "items": [
+        "Increase maximum waveform scroll speed by approximately 30%, preserving spatial density and slow-end behavior."
+      ]
+    },
+    {
+      "version": 59,
+      "date": "2026-12-05",
+      "items": [
+        "Restore production v57 artwork and remove RANDOM diagnostics. Decode RANDOM SYN, ENV, FX and VOL using hardware-measured category codes; provisional ENV numbering using existing parameter bins."
+      ]
+    },
+    {
+      "version": 57,
+      "date": "2026-12-05",
+      "items": [
+        "Correct picture literal payload framing; simplify MULTI headings to one path each."
+      ]
+    },
+    {
+      "version": 56,
+      "date": "2026-12-05",
+      "items": [
+        "Show MULTI as the MIDI destination heading, using the existing waveform palette and vector lettering."
+      ]
+    },
+    {
+      "version": 55,
+      "date": "2026-12-05",
+      "items": [
+        "Leave MIDI destination blank; retain MIDI type label.",
+        "Replace legacy train/UFO artwork with exact retained waveform and label geometry; skip unused node lookups and legacy phase updates."
+      ]
+    },
+    {
+      "version": 54,
+      "date": "2026-12-05",
+      "items": [
+        "Provisional numbered ELEMENT destination labels using stored parameter word 3 and VALUE-style bins; preserve category fallback."
+      ]
+    },
+    {
+      "version": 53,
+      "date": "2026-12-04",
+      "items": [
+        "Fix bottom LFO type label positioning; use matching vector lettering and waveform colors."
+      ]
+    },
+    {
+      "version": 42,
+      "date": "2026-12-04",
+      "items": [
+        "Compact ELEMENT and provisional VELOCITY category labels; remove diagnostic display; gate encoder clicks on a clean physical press."
+      ]
+    },
+    {
+      "version": 41,
+      "date": "2026-12-04",
+      "items": [
+        "Provisional VELOCITY routing labels; retain ELEMENT block diagnostic; suppress encoder clicks immediately following turns."
+      ]
+    },
+    {
+      "version": 40,
+      "date": "2026-12-04",
+      "items": [
+        "Suppress UFO knob popup; diagnostic full selector block for ELEMENT and VELOCITY."
+      ]
+    },
+    {
+      "version": 36,
+      "date": "2026-12-04",
+      "items": [
+        "Decouple spatial waveform density and vertical scroll velocity; use a wider inverse-period visual mapping without division."
+      ]
+    },
+    {
+      "version": 35,
+      "date": "2026-12-04",
+      "items": [
+        "Invert the stored speed mapping for waveform density and scrolling."
+      ]
+    },
+    {
+      "version": 34,
+      "date": "2026-12-04",
+      "items": [
+        "Avoid non-power-of-two division and remainder in waveform renderer; retain 24-segment waveform artwork and v29 audio engine."
+      ]
+    },
+    {
+      "version": 31,
+      "date": "2026-12-04",
+      "items": [
+        "Reduce waveform segments to 24 per slot and maximum visible cycles to three; restore v29 engine code; keep waveform-only display."
+      ]
+    },
+    {
+      "version": 30,
+      "date": "2026-12-04",
+      "items": [
+        "Replace UFOs with scrolling vertical sine traces driven by stored speed and amount; compact destination labels; blank inactive slots; restore pre-live-capture engine."
+      ]
+    },
+    {
+      "version": 28,
+      "date": "2026-12-04",
+      "items": [
+        "Replace numeric FX readout with 60-pixel live altitude for all supported VALUE routes; static unsupported routes, fixed pool and variable beam length. Preserve v27 audio capture and artwork."
+      ]
+    },
+    {
+      "version": 27,
+      "date": "2026-12-04",
+      "items": [
+        "Use verified v25 numeral artwork and normalize live FX readout to 0\u2013100; hide unavailable values."
+      ]
+    },
+    {
+      "version": 25,
+      "date": "2026-12-04",
+      "items": [
+        "Capture after existing synth FX block processing; diagnose existing processing counters; restore stock standalone assembly hook."
+      ]
+    },
+    {
+      "version": 24,
+      "date": "2026-12-04",
+      "items": [
+        "Capture all four FX scratch words without selector or enable gates; version-specific diagnostic codes."
+      ]
+    },
+    {
+      "version": 23,
+      "date": "2026-12-04",
+      "items": [
+        "Capture synth FX scratch only from standalone hook; remove unreliable optional-symbol gate from live readout. Drum capture deferred."
+      ]
+    },
+    {
+      "version": 22,
+      "date": "2026-12-04",
+      "items": [
+        "Remove unverified enable-byte gate and display diagnostic status codes for VALUE live readout."
+      ]
+    },
+    {
+      "version": 21,
+      "date": "2026-12-04",
+      "items": [
+        "Experimental live signed high-word FX parameter readout for selected VALUE LFO, standalone stock effect only; capture actual post-LFO scratch, no writes to audio data."
+      ]
+    },
+    {
+      "version": 20,
+      "date": "2026-12-04",
+      "items": [
+        "Decode RANDOM target from index 7 (five positions); restore centered destination labels including SYNTH ALL and FX ALL."
+      ]
+    },
+    {
+      "version": 19,
+      "date": "2026-12-04",
+      "items": [
+        "Selected RANDOM temporarily displays all eight stored parameters across four columns; observed FX category range recognized conservatively."
+      ]
+    },
+    {
+      "version": 18,
+      "date": "2026-12-04",
+      "items": [
+        "RANDOM diagnostic routing: read destination index 2 and parameter index 4; retain VALUE and TREMOLO labels."
+      ]
+    },
+    {
+      "version": 17,
+      "date": "2026-12-04",
+      "items": [
+        "Raised UFO hulls and searchlight by 12 pixels. Added RANDOM module and TREMOLO pitch/volume destination labels."
+      ]
+    },
+    {
+      "version": 16,
+      "date": "2026-12-04",
+      "items": [
+        "Centered decoded VALUE destination labels for SYNTH and FX; unknown destinations marked with a question mark."
+      ]
+    },
+    {
+      "version": 15,
+      "date": "2026-12-04",
+      "items": [
+        "Raised and enlarged UFO type labels; read-only destination selector diagnostics for VALUE, ELEMENT and RANDOM."
+      ]
+    },
+    {
+      "version": 14,
+      "date": "2026-12-04",
+      "items": [
+        "Custom UFO reskin: black background, saucer hulls without domes, labels above hulls."
+      ]
+    },
+    {
+      "version": 13,
+      "date": "2026-12-01",
+      "items": [
+        "The UFO pages are made when you first open them, so a start leaves more memory free."
+      ]
+    },
+    {
+      "version": 12,
+      "date": "2026-11-24",
+      "items": [
+        "The four LFOs are in the sound's own LFO list, as \"ufo\", on synth and drum sounds."
+      ]
+    }
+  ]
+}

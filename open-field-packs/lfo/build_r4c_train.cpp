@@ -1,0 +1,2196 @@
+// Made for OS 1.7.3 from this source's OS 1.7.0 form; every address the code uses is 1.7.3's; an address in a comment that the code does not use may still be 1.7.0's.
+// Step R31 (lfo 13): lfo's copy makes the UFOs' document from its fxtrain.svg only at the first frame the UFO page is
+// wanted (op1f_lfo_ufo_frame), no longer at its first frame: a unit that never opens the page keeps the parsed tree
+// out of the firmware's heap. fx train's copy compiles as before. What follows holds but for when the document is made.
+//
+// Step R15 (lfo 12): lfo's copy (OP1F_R2_LFO_COPY) shows the UFOs as the page of its
+// LFO layer "ufo", with fx train or without: it makes the document from its own fxtrain.svg, gives it to the base once
+// with op1f_page_stand_in (ask 0), dresses it with the UFOs alone for the place build_r15_lfo_input.cpp names, and shows
+// the LFO presets' list and save screen over it with op1f_page_show (op1f_lfo_ufo_frame, op1f_lfo_page_frame, at the
+// end of this file). The train, its page step and its heal are fx train's copy's alone, which compiles as before;
+// what is said below of lfo's copy holds for lfo 11.
+//
+// Step R4c (base 27): the effect train's page and the UFOs' page, in fx train (version 13) and lfo (version 11). A
+// sibling of fx train 12's train unit, which stays as it was for the packs before, with one change and nothing else:
+// the page step runs from the frame only while the unit is in the instrument's mode (the frame's `mode` is the host
+// the step works for), whether the base took the flag OP1F_PAGE_STAYS or not. Under base 26 the step ran in every mode
+// while the base kept the page, and a request it made there became the page of the mode the unit was in: a saved
+// effect preset shows "saved" for a second and then wants the presets' list, so the mixer key pressed within that
+// second put the list over the mixer (bases 21 and 24 did the same). Now the step waits while the unit is away, the
+// page stays as it was asked, and at the first frame back the base shows it at once and the step asks for what is
+// wanted then. Under a base that refused the flag the word is cleared as before (that base closed the page), and the
+// page is asked again at the first frame back.
+//
+// What follows is the elder's description, which holds but for its last sentence on the base that took the flag,
+// rewritten.
+//
+// Step R4b: the effect train's page and the UFOs' page, in fx train (version 12) and lfo (version 10). A sibling of
+// fx train 11's train unit, which stays as it was for the packs before: everything of it is here as it was, and two
+// things are added to the page step, each for the flash seen on the unit going back from the mixer to the train (the
+// synth's own page for some 200 ms):
+//
+//   The page stays with its mode. The page is asked of the base with the flag OP1F_PAGE_STAYS (module/
+//   build_r4b_card.h): from base 26 on, the base keeps it while the unit visits another mode, and the firmware's own
+//   screen request shows it again at once when the unit comes back. A base before 26 answers 0 for any flag: the page
+//   is then asked again at once with no flag, and from then on with none (page_ask).
+//   The page asked again at the first frame back, under a base that refused the flag. While the base's mode (the
+//   frame's `mode`) is not the instrument the page step works for, the word of the document last asked is cleared and
+//   the page step waits: such a base has closed the page for the mode change, so at the first frame back in the
+//   instrument's mode the step asks for it again (one frame of the mode's own page, where the heal waited four). Where
+//   the base took the flag, the word is left as it was and the step waits too (R4c): the base keeps the page for its
+//   mode, and nothing is asked while the unit is in another.
+//
+// What follows is the elder unit's description, which holds.
+//
+// Step R2: the effect train's page and the UFOs' page, in the packs that show them. A sibling of
+// Build H's train page unit, which stays as it was (the base packs 17 to 19 hold it): every function that draws and
+// moves the page is that unit's, instruction for instruction. What changes is where the page's document comes from
+// and how the page gets onto the screen.
+//
+//   The document. Made at the pack's first frame call from the pack's own fxtrain.svg (op1f_picture with the pack's
+//   card), where the elder unit made it from the base's copy. No screen is registered: the document stands in a
+//   holder of sixteen words whose second word is the document and the rest zero, which is all the firmware's lookup
+//   of a part reads of a screen. So every function that finds and dresses the page's parts runs as it was.
+//
+//   The page. Where the synth's and the drum's screen answers chose the train (the elder unit's op1f_fx_screen_synth
+//   and op1f_fx_screen_drum), page_wanted(host) answers the document to show, in the same order: for the synth, the
+//   effect presets' save screen or list while the presets' screens exist; else the LFO presets' save screen or list;
+//   else the train's document while the UFOs' page is open; else while the train is open; else none. For the drum,
+//   the effect presets' screens, else the train, else none. The page step asks the base for the page
+//   (op1f_page_show with the pack's card) or closes it (op1f_page_close) only when what is wanted changed. It runs
+//   once a frame from the pack's frame function, and in fx train also from the chain's key handlers on the
+//   firmware's key thread (op1f_train_page_now), so that the page follows a key at the next frame. While another
+//   pack's page lies on top, a change of document waits until that page closes; the train or the UFOs opened (T3,
+//   T4) come over it, as they always did. The two threads share single words: the document last asked, the page
+//   last seen open (the train or the UFOs), and the frame's word that another pack's page is on top. Where they
+//   meet half way, the next frame asks again from what the units say then. The step counts; the frame says it.
+//
+//   Two packs. This one text is compiled into fx train and, through lfo 9's train unit with
+//   OP1F_R2_LFO_COPY defined, into lfo, which shows the UFOs where fx train is away. lfo's copy stands back while
+//   fx train runs (the chain's view is there): it makes no document and asks for no page, and its
+//   op1f_train_available answers fx train's. The names both copies define are wanted by neither pack of the other,
+//   so neither offers them; the names only one copy has differ by copy.
+//
+// What follows is the elder unit's description of the drawing and its motion, which holds.
+//
+//   * Every frame (from the pack's frame function, after the chain's frame work) the train is dressed from the
+//     chain's view with display bytes (+0x5c) and matrices (0x8c03dbbe), which the renderer draws on the next frame:
+//     the four wagons placed in signal order, each knob's chassis and the character of its effect translated to an
+//     eased position (a moved wagon hops over its neighbour, a wagon dropping onto its siding slides down), the
+//     labels in the knob colours, an uncoupled wagon on its siding (its chassis and label in the dark step of its
+//     knob's colour since H3b, its character dim), the links as unit lines mapped onto the coupling bars (skipping
+//     the sidings), the lamp on the mirrored wagon, the hint row under shift (0x8fc24ca4), the parameter card after
+//     a knob turn, the dial's needle rotated by the cost; a refused pick sags the rail under the wagon (the sag
+//     group), squashes its wheels (the sketched chassis) and names the refused effect in red while FULL shows and the
+//     needle stands red at the stop (H3).
+//   * The motion (H3): the train runs while the instrument sounds (the chain unit's bus peak, held for half a
+//     second): the ground, the near hills and the far ridge slide right at their own speeds and wrap on their tiles,
+//     the drivers' spokes and every wheel turn, the rod rides the crank pins, the smoke puffs grow and trail, the
+//     headlamp's beam shows; the bell and the driver's arm swing, the windmill and the clouds move with a breeze, and
+//     every character lives whether the train runs or not: the cow's tail, chewing and blinking, the terminal's
+//     cursor, the saucer's bob, lights and rising figure, the delay's spreading rings, the grid's running point, the
+//     race car's shake and flame, the handset and the crow, the bag and its hit marks, the box car's bounce, the
+//     ray gun's flicker and burst, the vocoder's breath, the tumbleweed rolling. Angles are Q10 degrees from a
+//     91-entry sine table; rotations are proper rotations about a point (regular matrices, the third column 0, 0,
+//     1024 as the renderer needs it); a child's matrix composes with its group's translation.
+//   * H3b, the six fixes of the H3 test: the needle turned about the origin and translated to the dial (H3 turned it
+//     about the dial as if it were drawn there, and it left the screen); the train at 100 pixels a second with the
+//     wheels rolling true; a parked wagon's chassis, wheels and name in the dark step of its knob's colour; the die
+//     out of the hint row; the hop 8 frames and 22 pixels high over a slide of half the way per frame, with a landing
+//     bounce; the needle's matrix logged once as applied, and a test of the PC's modelling the
+//     matrix helpers against the artwork's geometry (the preview cannot catch a module matrix error).
+//   * H4: the same effect may ride on several wagons, so the artwork carries every character, and the empty wagon's
+//     tumbleweed, four times (the ids of the copies 2 to 4 end in _2, _3, _4, after the dim copy's d) and the
+//     dressing hands a type's copies out in position order; every copy's moving parts take the same transforms.
+//   * H5: the presets list (build_r2_presets.cpp) shows over the train while the chain says the list is open; the
+//     train stays open under it and shows again when the list closes. H5b: the save screen, while a save is shown
+//     (op1f_chain_screen_wanted tells which).
+//   * H4b: the windmills' sails turn about the artwork's hub, y 110.359 (H3 to H4 turned them about y 100, the far
+//     ridge's base, and the sails circled the tower's top); the test checks the hub against the artwork tool's
+//     windmill_hub.
+// The drawing and the frame: the display thread. The page step: the display thread and the key thread.
+
+#include "build_r4b_card.h"
+#ifdef OP1F_HOST
+#include "mock_page_r2.h"                                   // the PC's stand-ins for the firmware (for tests this tree does not hold)
+#endif
+#include "build_h_chain.h"
+#include "build_i_lfo4.h"
+
+typedef unsigned int u32;
+typedef unsigned char u8;
+typedef int i32;
+
+typedef void (*LogFn)(int level, const char* file, int line, const char* format, ...);
+typedef void* (*FindNodeFn)(void* screen, const char* id, int optional);   // 0x8fc25cc0: 0 when optional and missing
+typedef void (*ApplyMatrixFn)(void* node, const u32* matrix);               // 0x8c03dbbe
+typedef int (*ShiftFn)();                                                   // 0x8fc24ca4: non-zero while shift is held
+
+#ifndef OP1F_HOST
+#define STOCK_LOG ((LogFn)0x8c053a20u)
+#define STOCK_FIND_NODE ((FindNodeFn)0x8fc25cc0u)
+#define STOCK_APPLY_MATRIX ((ApplyMatrixFn)0x8c03dbbeu)
+#define STOCK_SHIFT ((ShiftFn)0x8fc24ca4u)
+#define RD32(a) (*(volatile u32*)(a))
+#endif
+
+// The pack's own card: fx train's, or lfo's in lfo's copy (tools/pack_build.py writes it from the recipe).
+#ifdef OP1F_R2_LFO_COPY
+#define OWN_CARD op1f_card_lfo
+extern "C" const Op1fCard op1f_card_lfo OP1F_NAMED("op1f_card_lfo");
+#else
+#define OWN_CARD op1f_card_fx_train
+extern "C" const Op1fCard op1f_card_fx_train OP1F_NAMED("op1f_card_fx_train");
+#endif
+
+// I6: the LFO train on T4 is this page with other cargo; build_i_lfo4.cpp says what its wagons carry
+extern "C" void __attribute__((weak)) op1f_lfotrain_view(Op1fLfoTrainView* out) OP1F_NAMED("op1f_lfotrain_view");
+extern "C" int __attribute__((weak)) op1f_lfotrain_open() OP1F_NAMED("op1f_lfotrain_open");
+extern "C" int __attribute__((weak)) op1f_presets_available() OP1F_NAMED("op1f_presets_available");   // build_r2_presets.cpp: the presets' list and save documents exist
+extern "C" int __attribute__((weak)) op1f_lfopresets_screen_wanted() OP1F_NAMED("op1f_lfopresets_screen_wanted");   // the LFO presets (I8): the save screen's id, the list's id, or 0 for the LFO page or stock
+// J5h: the LFOs stand without the pack `fx train`, and the chain unit's three names are optional here: with that unit
+// away the page shows the UFOs alone, from the LFO unit's view, and where neither unit is there no document is made.
+extern "C" void __attribute__((weak)) op1f_chain_view(int host, Op1fChainView* out) OP1F_NAMED("op1f_chain_view");
+extern "C" int __attribute__((weak)) op1f_chain_train_open(int host) OP1F_NAMED("op1f_chain_train_open");
+extern "C" int __attribute__((weak)) op1f_chain_screen_wanted(int host) OP1F_NAMED("op1f_chain_screen_wanted");
+// R2: what the presets unit of the same pack has made: the list's document for its id, the save screen's for its,
+// 0 for anything else and while they are not made (build_r2_presets.cpp). Named by copy.
+#ifdef OP1F_R2_LFO_COPY
+#define PRESETS_DOCUMENT op1f_lfo_presets_document
+extern "C" void* op1f_lfo_presets_document(int id) OP1F_NAMED("op1f_lfo_presets_document");
+#else
+#define PRESETS_DOCUMENT op1f_fx_presets_document
+extern "C" void* op1f_fx_presets_document(int id) OP1F_NAMED("op1f_fx_presets_document");
+#endif
+// R15: what lfo's copy no longer uses of the train (fx train's copy uses all of it).
+#ifdef OP1F_R2_LFO_COPY
+#define FX_ONLY __attribute__((unused))
+#else
+#define FX_ONLY
+#endif
+
+static const char LOG_FILE[] = "../src/main/op1f_train.cpp";
+static const u32 MODE_GUI = 0x84d21088u;
+
+enum { TRAIN_SCREEN_ID = 77, HOSTS = 2, WAGONS = OP1F_CHAIN_WAGONS, TYPES = 11, LFO_KINDS = 6, CARGOS = TYPES + LFO_KINDS, NONE_INDEX = CARGOS, LABEL_DARK0 = 4, LABEL_RED = 8, LABEL_VARIANTS = 9 };   // a label's variants: the four knob colours, their four dark steps (a parked wagon, H3b), red
+// The names and the card's words are CARGOS things: the eleven effects (the firmware's enumeration), then the six LFO kinds (stock's numbering). I6 put the kinds on wagons; since I7 they ride under the UFOs' glass.
+enum { COPIES = 4 };                                                                // H4: each character four times, one per wagon that may carry its effect
+enum { NODE_DISPLAY = 0x5c, MATRIX_WORDS = 9, Q = 1024, FULL_TURN = 360 * Q };
+enum { CARD_FRAMES = 60, PRINT_FRAMES = 232, RUN_HOLD_FRAMES = 30 };
+enum { HOP_FRAMES = 12, HOP_ARC_FRAMES = 8, HOP_HEIGHT = 22, BOUNCE_HEIGHT = 5 };   // H3b: the hop's arc of 22 pixels over 8 frames, then a 5-pixel landing bounce over 4 (H3: 18 frames, 18 pixels, no bounce)
+enum { RUN_PEAK = 1 << 18 };                                                       // the bus sample above which the instrument counts as sounding
+// the artwork's geometry (the artwork tool's), in pixels (and Q10 where marked)
+enum { FIRST_X = 118, PITCH = 80, WAGON_W = 70, FLOOR_Y = 144, SIDING_DY = 11, SAG_DY = 4, LOCO_RIGHT = 110, DIAL_X = 70, DIAL_Y = 107 };
+enum { WHEEL_Y_Q = 158524 };                                                       // 154.81 (RAIL_Y - SMALL_R)
+enum { MILL_X = 330, MILL_HUB_Y_Q = 113008 };                                     // the windmills' hub: WINDMILL_X and ridge_y(330, 10, 480, 120) - 15 = 110.359 in the artwork tool (H4b; H3 to H4 had y 100 and the sails circled the tower)
+enum { DRIVER_CY_Q = 154880, DRIVER1_X = 54, DRIVER2_X = 76, SMALL1_X = 32, SMALL2_X = 100, PIN_R_Q = 4608 };   // 151.25; the crank pins at 4.5
+enum { GROUND_TILE_Q = 22 * Q, HILL_TILE_Q = 480 * Q, FAR_TILE_Q = 240 * Q };
+enum { GROUND_STEP = 1766, HILL_STEP = 963, FAR_STEP = 482 };                        // Q10 pixels per frame at 58 frames per second: 100, 54.5 and 27.3 pixels per second (H3b; H3 ran at 55, 30 and 15)
+enum { WHEEL_STEP = 11564, SMALL_STEP = 19506, SAIL_STEP = 794 };                    // Q10 degrees per frame: the drivers (radius 8.75) and the small wheels (5.187) rolling true at the ground speed, 1.82 and 3.07 turns per second (a test of the PC's checks the rates); the mill a turn in 8 s
+enum { PH025_STEP = 25423, PH08_STEP = 7945, PH1_STEP = 6355, PH2_STEP = 3178, PH4_STEP = 1589 };   // the characters' cycles of 0.25, 0.8, 1, 2 and 4 seconds
+
+typedef char lfo_kinds_are_the_lfo_units[((int)LFO_KINDS == (int)OP1F_LFO_KINDS && (int)WAGONS == (int)OP1F_LFO_WAGONS) ? 1 : -1];
+// The names of what a wagon or a UFO carries are stock's own and are read where stock keeps them: the eleven
+// effects' in the table 0x8490e288 and the six LFO kinds' in the table 0x84d256c4, each of eight-byte entries, the
+// name's address and the number. This table says where each name's address stands; find_fmt and find_copy read the
+// name through it. The ids of this page's picture are made with the same names (the artwork tool). "none" is
+// this unit's own word.
+#ifndef OP1F_HOST
+#define FX_NAME_ENTRY(type) ((const char* const*)(0x8490e288u + 8u * (type)))
+#define LFO_NAME_ENTRY(kind) ((const char* const*)(0x84d256c4u + 8u * (kind)))
+#endif
+static const char* const NONE_NAME = "none";
+static const char* const* const NAMES[CARGOS + 1] = { FX_NAME_ENTRY(0), FX_NAME_ENTRY(1), FX_NAME_ENTRY(2), FX_NAME_ENTRY(3), FX_NAME_ENTRY(4), FX_NAME_ENTRY(5),
+                                                      FX_NAME_ENTRY(6), FX_NAME_ENTRY(7), FX_NAME_ENTRY(8), FX_NAME_ENTRY(9), FX_NAME_ENTRY(10),
+                                                      LFO_NAME_ENTRY(0), LFO_NAME_ENTRY(1), LFO_NAME_ENTRY(2), LFO_NAME_ENTRY(3), LFO_NAME_ENTRY(4), LFO_NAME_ENTRY(5),
+                                                      &NONE_NAME };
+static const short SIN_Q10[91] = { 0, 18, 36, 54, 71, 89, 107, 125, 143, 160, 178, 195, 213, 230, 248, 265, 282, 299, 316, 333, 350, 367, 384, 400, 416, 433, 449, 465, 481, 496,
+                                   512, 527, 543, 558, 573, 587, 602, 616, 630, 644, 658, 672, 685, 698, 711, 724, 737, 749, 761, 773, 784, 796, 807, 818, 828, 839, 849, 859, 868, 878,
+                                   887, 896, 904, 912, 920, 928, 935, 943, 949, 956, 962, 968, 974, 979, 984, 989, 994, 998, 1002, 1005, 1008, 1011, 1014, 1016, 1018, 1020, 1022, 1023, 1023, 1024, 1024 };
+
+// ---------------------------------------------------------------- the screen and its nodes
+
+static u32 screen_object[16];                     // R2: a holder, no screen: the second word the document, the rest 0 (the lookup reads that word and no other)
+static int screen_built, screen_failed;
+static u32 nodes_found, nodes_wanted;
+static u32 frames_shown, frames_period, frames_running, print_countdown, card_shows, hops, bypass_frames, lfo_frames;
+static u32 last_matrix[9];                        // the matrix rotate_about last applied, and the needle's (H3b: logged once as applied, for the read-out)
+static u32 needle_matrix[9];
+static int needle_pct, matrices_logged;
+static int last_shown_host = -1;
+static u32 last_peak;
+
+struct Part { u8* n[COPIES][2]; };                // a moving part in the normal and the dim character, per copy (H4)
+
+static u8* n_chassis[WAGONS];
+static u8* n_chassisdim[WAGONS];
+static u8* n_chassissq[WAGONS];
+static u8* n_wheel[WAGONS][2];
+static u8* n_wheeld[WAGONS][2];
+static u8* n_car[TYPES][COPIES];                  // the characters, four copies each (H4)
+static u8* n_car_none[COPIES];
+static u8* n_dim[TYPES][COPIES];
+static u8* n_label[CARGOS][LABEL_VARIANTS];        // the four knob colours, their dark steps (a parked wagon's), red
+static u8* n_label_none;
+static u8* n_siding[WAGONS];
+static u8* n_sag[WAGONS];
+static u8* n_link[WAGONS];
+static u8* n_lamp;
+static u8* n_hint[WAGONS];
+static u8* n_beam;
+static u8* n_smoke;
+static u8* n_puff[4];
+static u8* n_needle;
+static u8* n_needlered;
+static u8* n_full;
+static u8* n_card;
+static u8* n_cardbg[WAGONS];
+static u8* n_cardknob[WAGONS];
+static u8* n_cardval[CARGOS + 1];
+static u8* n_cardlabel;                           // the card's word over the value: fx, or lfo on the LFO train (I6)
+static u8* n_cardlabel_lfo;
+static int lfo_mode;                              // this frame dresses the LFO page (the UFOs)
+static u8* n_ground;
+static u8* n_hills;
+static u8* n_far;
+static u8* n_clouds;
+static u8* n_sails[2];
+static u8* n_spokes[2];
+static u8* n_small[2];
+static u8* n_rod;
+static u8* n_bell;
+static u8* n_arm;
+static u8* n_weed[COPIES];
+static Part p_tail, p_muzzle, p_eye, p_blink, p_cursor, p_saucer, p_light[5], p_figure, p_ring[3], p_gridpoint, p_carbody, p_flame;
+static Part p_handset, p_crowl, p_crowr, p_bag, p_hits, p_boxcar, p_zigzag, p_burst, p_fdot, p_waves;
+
+// the motion's state
+static u32 ph_ground, ph_hills, ph_far, ph_wheel, ph_small, ph_sails, ph025, ph08, ph1, ph2, ph4;
+static int run_hold;
+static i32 ax[WAGONS], ay[WAGONS];               // each knob's eased position, Q10 pixels
+static i32 last_target_x[WAGONS];
+static int hop[WAGONS];
+static int positions_seeded;
+
+static char id_buffer[40];
+
+static char* put(char* p, const char* s) { while (*s) *p++ = *s++; return p; }
+static char* put_digit(char* p, int d) { *p++ = (char)('0' + d); return p; }
+
+static u8* find(void* screen, const char* id) {
+    ++nodes_wanted;
+    u8* n = (u8*)STOCK_FIND_NODE(screen, id, 1);
+    if (n) ++nodes_found;
+    return n;
+}
+
+static u8* find_fmt(void* screen, const char* prefix, const char* const* name, int number, const char* suffix) {    // name: where the name's address stands, or 0
+    char* p = put(id_buffer, prefix);
+    if (name && *name) p = put(p, *name);
+    if (number >= 0) p = put_digit(p, number);
+    if (suffix) p = put(p, suffix);
+    *p = 0;
+    return find(screen, id_buffer);
+}
+
+static const char* const COPY_SUFFIX[COPIES] = { "", "_2", "_3", "_4" };          // H4: the id's tail per copy
+
+static u8* find_copy(void* screen, const char* prefix, const char* const* name, int number, const char* suffix, int copy) {
+    char* p = put(id_buffer, prefix);
+    if (name && *name) p = put(p, *name);
+    if (number >= 0) p = put_digit(p, number);
+    if (suffix) p = put(p, suffix);
+    p = put(p, COPY_SUFFIX[copy]);
+    *p = 0;
+    return find(screen, id_buffer);
+}
+
+static void find_part(void* screen, Part* part, const char* name, int number) {
+    for (int c = 0; c < COPIES; ++c) {
+        part->n[c][0] = find_copy(screen, name, 0, number, 0, c);
+        part->n[c][1] = find_copy(screen, name, 0, number, "d", c);
+    }
+}
+
+static void show(u8* n, int on) { if (n) n[NODE_DISPLAY] = (u8)(on ? 1 : 0); }
+static void show_part(const Part& p, int on) { for (int c = 0; c < COPIES; ++c) { show(p.n[c][0], on); show(p.n[c][1], on); } }
+
+static void apply(u8* n, const u32* m) { if (n) STOCK_APPLY_MATRIX(n, m); }
+
+static void place(u8* n, i32 tx_q, i32 ty_q) {                                     // a translation, Q10 pixels
+    u32 m[MATRIX_WORDS] = { Q, 0, 0, 0, Q, 0, (u32)tx_q, (u32)ty_q, Q };
+    apply(n, m);
+}
+
+static void place_part(const Part& p, i32 tx_q, i32 ty_q) { for (int c = 0; c < COPIES; ++c) { place(p.n[c][0], tx_q, ty_q); place(p.n[c][1], tx_q, ty_q); } }
+
+static void segment(u8* n, i32 x1, i32 y1, i32 x2, i32 y2) {                      // the unit line (0,0)-(1,0) onto a bar, Q10; flat or leaning (never upright)
+    u32 m[MATRIX_WORDS] = { (u32)(x2 - x1), (u32)(y2 - y1), 0, 0, Q, 0, (u32)x1, (u32)y1, Q };
+    apply(n, m);
+}
+
+static u32 step_wrap(u32 ph, u32 step, u32 period) {                              // a phase advanced and folded, no division (the module links no runtime)
+    ph += step;
+    while (ph >= period) ph -= period;
+    return ph;
+}
+
+static i32 phase_unit(u32 ph) { return (i32)(((u32)ph * 2912u) >> 20); }         // a Q10-degree phase (0..368639) as 0..1023
+
+static int sin_q(int deg) {                                                        // any angle in degrees, folded, Q10
+    while (deg < 0) deg += 360;
+    while (deg >= 360) deg -= 360;
+    int s = deg < 180 ? 1 : -1;
+    if (deg >= 180) deg -= 180;
+    int v = deg <= 90 ? SIN_Q10[deg] : SIN_Q10[180 - deg];
+    return s * v;
+}
+
+static int cos_q(int deg) { return sin_q(deg + 90); }
+
+static int phase_deg(u32 ph) { return (int)(ph >> 10); }
+
+// A proper rotation by `deg` counter-clockwise on the screen about (cx, cy) in Q10 pixels, then a translation by
+// (dx, dy) in Q10: x' = c·x + s·y + e, y' = -s·x + c·y + f (regular at every angle, the third column 0, 0, 1024).
+// Two conventions, never mixed (H3's needle took one for the other and left the dial): a node drawn in place turns
+// about a point of its own geometry (the spokes, the bell, the tail: cx, cy its pivot, dx = dy = 0); a node drawn at
+// the origin (the needle, a unit line) turns about the origin and is translated to its place (cx = cy = 0, dx, dy the
+// place). A test of the PC's models this function and checks the needle's tip against the dial.
+static void rotate_about(u8* n, int deg, i32 cx_q, i32 cy_q, i32 dx_q, i32 dy_q) {
+    if (!n) return;
+    i32 c = cos_q(deg), s = sin_q(deg);
+    i32 e = cx_q - ((c * cx_q + s * cy_q) >> 10) + dx_q;
+    i32 f = cy_q - ((-s * cx_q + c * cy_q) >> 10) + dy_q;
+    u32 m[MATRIX_WORDS] = { (u32)c, (u32)(-s), 0, (u32)s, (u32)c, 0, (u32)e, (u32)f, Q };
+    for (int i = 0; i < MATRIX_WORDS; ++i) last_matrix[i] = m[i];
+    STOCK_APPLY_MATRIX(n, m);
+}
+
+static void rotate_part(const Part& p, int deg, i32 cx_q, i32 cy_q, i32 dx_q, i32 dy_q) {
+    for (int c = 0; c < COPIES; ++c) {
+        rotate_about(p.n[c][0], deg, cx_q, cy_q, dx_q, dy_q);
+        rotate_about(p.n[c][1], deg, cx_q, cy_q, dx_q, dy_q);
+    }
+}
+
+static void scale_about(u8* n, i32 sx_q, i32 sy_q, i32 cx_q, i32 cy_q, i32 dx_q, i32 dy_q) {   // a scale about a point, Q10
+    if (!n) return;
+    i32 e = cx_q - ((sx_q * cx_q) >> 10) + dx_q;
+    i32 f = cy_q - ((sy_q * cy_q) >> 10) + dy_q;
+    u32 m[MATRIX_WORDS] = { (u32)sx_q, 0, 0, 0, (u32)sy_q, 0, (u32)e, (u32)f, Q };
+    STOCK_APPLY_MATRIX(n, m);
+}
+
+static void scale_part(const Part& p, i32 sx_q, i32 sy_q, i32 cx_q, i32 cy_q, i32 dx_q, i32 dy_q) {
+    for (int c = 0; c < COPIES; ++c) {
+        scale_about(p.n[c][0], sx_q, sy_q, cx_q, cy_q, dx_q, dy_q);
+        scale_about(p.n[c][1], sx_q, sy_q, cx_q, cy_q, dx_q, dy_q);
+    }
+}
+
+static void unit_circle(u8* n, i32 r_q, i32 cx_q, i32 cy_q) {                     // the unit circle grown to r and placed
+    if (!n) return;
+    u32 m[MATRIX_WORDS] = { (u32)r_q, 0, 0, 0, (u32)r_q, 0, (u32)cx_q, (u32)cy_q, Q };
+    STOCK_APPLY_MATRIX(n, m);
+}
+
+static void find_ufos(void* s);                    // I7, with the UFOs' code below
+
+static void find_nodes() {
+    void* s = screen_object;
+#ifdef OP1F_R2_LFO_COPY
+    find_ufos(s);
+    return; // LFO artwork contains only waveform and label nodes.
+#endif
+    static const char* const SUFFIX[LABEL_VARIANTS] = { "_1", "_2", "_3", "_4", "_d1", "_d2", "_d3", "_d4", "_red" };
+    for (int k = 0; k < WAGONS; ++k) {
+        n_chassis[k] = find_fmt(s, "fxchassis", 0, k + 1, 0);
+        n_chassisdim[k] = find_fmt(s, "fxchassisdim", 0, k + 1, 0);
+        n_chassissq[k] = find_fmt(s, "fxchassissq", 0, k + 1, 0);
+        n_wheel[k][0] = find_fmt(s, "fxwheel", 0, k + 1, "a");
+        n_wheel[k][1] = find_fmt(s, "fxwheel", 0, k + 1, "b");
+        n_wheeld[k][0] = find_fmt(s, "fxwheeld", 0, k + 1, "a");
+        n_wheeld[k][1] = find_fmt(s, "fxwheeld", 0, k + 1, "b");
+        n_siding[k] = find_fmt(s, "fxsiding", 0, k + 1, 0);
+        n_sag[k] = find_fmt(s, "fxsag", 0, k + 1, 0);
+        n_link[k] = find_fmt(s, "fxlink", 0, k + 1, 0);
+        n_hint[k] = find_fmt(s, "fxhint", 0, k + 1, 0);
+        n_cardbg[k] = find_fmt(s, "fxcardbg", 0, k + 1, 0);
+        n_cardknob[k] = find_fmt(s, "fxcardknob", 0, k + 1, 0);
+        n_puff[k] = find_fmt(s, "fxpuff", 0, k + 1, 0);
+    }
+    for (int t = 0; t <= CARGOS; ++t) n_cardval[t] = find_fmt(s, "fxcardval_", NAMES[t], -1, 0);
+    n_cardlabel = find(s, "fxcardlabel");
+    n_cardlabel_lfo = find(s, "fxcardlabel_lfo");
+    for (int t = 0; t < CARGOS; ++t) {
+        for (int c = 0; t < TYPES && c < COPIES; ++c) {                              // H4: four copies of each character (the effects': the LFO kinds have names only)
+            n_car[t][c] = find_copy(s, "fxcar_", NAMES[t], -1, 0, c);
+            n_dim[t][c] = find_copy(s, "fxdim_", NAMES[t], -1, 0, c);
+        }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) n_label[t][c] = (c == LABEL_RED && t >= TYPES) ? 0 : find_fmt(s, "fxlabel_", NAMES[t], -1, SUFFIX[c]);   // no pick of an LFO kind is refused: no red name
+    }
+    for (int c = 0; c < COPIES; ++c) {
+        n_car_none[c] = find_copy(s, "fxcar_none", 0, -1, 0, c);
+        n_weed[c] = find_copy(s, "fxweed", 0, -1, 0, c);
+    }
+    n_label_none = find(s, "fxlabel_none_dim");
+    n_lamp = find(s, "fxlamp");
+    n_beam = find(s, "fxbeam");
+    n_smoke = find(s, "fxsmoke");
+    n_needle = find(s, "fxneedle");
+    n_needlered = find(s, "fxneedlered");
+    n_full = find(s, "fxfull");
+    n_card = find(s, "fxcard");
+    n_ground = find(s, "fxground");
+    n_hills = find(s, "fxhills");
+    n_far = find(s, "fxfar");
+    n_clouds = find(s, "fxclouds");
+    n_sails[0] = find(s, "fxsails1");
+    n_sails[1] = find(s, "fxsails2");
+    n_spokes[0] = find(s, "fxspokes1");
+    n_spokes[1] = find(s, "fxspokes2");
+    n_small[0] = find(s, "fxsmall1");
+    n_small[1] = find(s, "fxsmall2");
+    n_rod = find(s, "fxrod");
+    n_bell = find(s, "fxbell");
+    n_arm = find(s, "fxarm");
+    find_part(s, &p_tail, "fxtail", -1);
+    find_part(s, &p_muzzle, "fxmuzzle", -1);
+    find_part(s, &p_eye, "fxeye", -1);
+    find_part(s, &p_blink, "fxblink", -1);
+    find_part(s, &p_cursor, "fxcursor", -1);
+    find_part(s, &p_saucer, "fxsaucer", -1);
+    for (int i = 0; i < 5; ++i) find_part(s, &p_light[i], "fxlight", i + 1);
+    find_part(s, &p_figure, "fxfigure", -1);
+    for (int i = 0; i < 3; ++i) find_part(s, &p_ring[i], "fxring", i + 1);
+    find_part(s, &p_gridpoint, "fxgridpoint", -1);
+    find_part(s, &p_carbody, "fxcarbody", -1);
+    find_part(s, &p_flame, "fxflame", -1);
+    find_part(s, &p_handset, "fxhandset", -1);
+    find_part(s, &p_crowl, "fxcrowl", -1);
+    find_part(s, &p_crowr, "fxcrowr", -1);
+    find_part(s, &p_bag, "fxbag", -1);
+    find_part(s, &p_hits, "fxhits", -1);
+    find_part(s, &p_boxcar, "fxboxcar", -1);
+    find_part(s, &p_zigzag, "fxzigzag", -1);
+    find_part(s, &p_burst, "fxburst", -1);
+    find_part(s, &p_fdot, "fxfdot", -1);
+    find_part(s, &p_waves, "fxwaves", -1);
+    find_ufos(s);                                                                  // I7
+}
+
+// Everything the frame places is hidden until it is placed (the parser has no display attribute: every node parses
+// shown, B3f's lesson).
+static void hide_wagons() {
+    for (int k = 0; k < WAGONS; ++k) {
+        show(n_chassis[k], 0); show(n_chassisdim[k], 0); show(n_chassissq[k], 0); show(n_siding[k], 0); show(n_sag[k], 0);
+        show(n_link[k], 0); show(n_hint[k], 0);
+    }
+    for (int c = 0; c < COPIES; ++c) show(n_car_none[c], 0);
+    for (int t = 0; t < CARGOS; ++t) {
+        for (int c = 0; t < TYPES && c < COPIES; ++c) { show(n_car[t][c], 0); show(n_dim[t][c], 0); }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) show(n_label[t][c], 0);
+    }
+    show(n_label_none, 0); show(n_lamp, 0);
+}
+
+static __attribute__((noinline)) void hide_ufos();               // R2: out of line in both copies, as the elder unit has it
+
+static void hide_variants() {
+    hide_wagons();
+    hide_ufos();
+    for (int t = 0; t <= CARGOS; ++t) show(n_cardval[t], 0);
+    show(n_cardlabel_lfo, 0);
+    show(n_full, 0); show(n_card, 0); show(n_needlered, 0); show(n_smoke, 0); show(n_beam, 0);
+    rotate_about(n_needle, 180, 0, 0, DIAL_X * Q, DIAL_Y * Q);                     // drawn at the origin: turned there, then translated to the dial (H3b)
+}
+
+static void build_screen() {
+    if (screen_built || screen_failed) return;
+    for (int i = 0; i < 16; ++i) screen_object[i] = 0;             // R2: a holder, registered nowhere
+    void* document = op1f_picture(&OWN_CARD, "fxtrain.svg");       // R2: from the pack's own picture, once (the base keeps the answer)
+    if (document == 0) {
+        screen_failed = 1;
+        STOCK_LOG(1, LOG_FILE, 1, "train art: '%s' could not make its fxtrain.svg, the train stays off (T3 runs stock)", OWN_CARD.name);
+        return;
+    }
+    screen_object[1] = (u32)document;
+    find_nodes();
+    hide_variants();
+    screen_built = 1;
+    STOCK_LOG(3, LOG_FILE, 2, "train art: the page's document %08x made from '%s''s fxtrain.svg, %u of %u nodes found", (u32)document, OWN_CARD.name, nodes_found, nodes_wanted);
+}
+
+// ---------------------------------------------------------------- the motion
+
+static FX_ONLY void advance_phases(int running) {
+    if (running) {
+        ph_ground = step_wrap(ph_ground, GROUND_STEP, GROUND_TILE_Q);
+        ph_hills = step_wrap(ph_hills, HILL_STEP, HILL_TILE_Q);
+        ph_far = step_wrap(ph_far, FAR_STEP, FAR_TILE_Q);
+        ph_wheel = step_wrap(ph_wheel, WHEEL_STEP, FULL_TURN);
+        ph_small = step_wrap(ph_small, SMALL_STEP, FULL_TURN);
+    }
+    ph_sails = step_wrap(ph_sails, SAIL_STEP, FULL_TURN);
+    ph025 = step_wrap(ph025, PH025_STEP, FULL_TURN);
+    ph08 = step_wrap(ph08, PH08_STEP, FULL_TURN);
+    ph1 = step_wrap(ph1, PH1_STEP, FULL_TURN);
+    ph2 = step_wrap(ph2, PH2_STEP, FULL_TURN);
+    ph4 = step_wrap(ph4, PH4_STEP, FULL_TURN);
+}
+
+static void dress_world(int running) {
+    place(n_ground, (i32)ph_ground, 0);
+    place(n_hills, (i32)ph_hills, 0);
+    place(n_far, (i32)ph_far, 0);
+    place(n_clouds, (i32)ph_hills, 0);
+    int sails = phase_deg(ph_sails);
+    rotate_about(n_sails[0], sails, (MILL_X - 480) * Q, MILL_HUB_Y_Q, 0, 0);        // drawn in place: the hubs at x 330 - 480 (the left tile) and 330, y 110.359 (H4b)
+    rotate_about(n_sails[1], sails, MILL_X * Q, MILL_HUB_Y_Q, 0, 0);
+    int wheel = phase_deg(ph_wheel), small = phase_deg(ph_small);
+    rotate_about(n_spokes[0], wheel, DRIVER1_X * Q, DRIVER_CY_Q, 0, 0);
+    rotate_about(n_spokes[1], wheel, DRIVER2_X * Q, DRIVER_CY_Q, 0, 0);
+    place(n_rod, ((PIN_R_Q * cos_q(wheel)) >> 10) - PIN_R_Q, -((PIN_R_Q * sin_q(wheel)) >> 10));
+    rotate_about(n_small[0], small, SMALL1_X * Q, WHEEL_Y_Q, 0, 0);
+    rotate_about(n_small[1], small, SMALL2_X * Q, WHEEL_Y_Q, 0, 0);
+    rotate_about(n_bell, (8 * sin_q(phase_deg(ph08))) >> 10, 56 * Q, 100 * Q, 0, 0);
+    rotate_about(n_arm, (28 * sin_q(phase_deg(ph1))) >> 10, 104 * Q, 110 * Q + Q / 2, 0, 0);
+    show(n_beam, running);
+    show(n_smoke, running);
+    if (running) {
+        for (int k = 0; k < 4; ++k) {                                               // each puff ages from 0 to 1 over four seconds, a quarter apart
+            i32 age = phase_unit(step_wrap(ph4, (u32)k * (FULL_TURN / 4), FULL_TURN));   // 0..1023
+            i32 px = 47 * Q + 56 * age;                                             // the plume streams further back at the faster speed (H3b; H3: 30 right, 46 up)
+            i32 py = 76 * Q - 38 * age;
+            i32 r = (i32)(2.4 * Q) + ((i32)(5.6 * Q) * age >> 10);
+            unit_circle(n_puff[k], r, px, py);
+        }
+    }
+}
+
+static void dress_characters() {
+    int d08 = phase_deg(ph08), d1 = phase_deg(ph1), d2 = phase_deg(ph2), d4 = phase_deg(ph4), d025 = phase_deg(ph025);
+    // the cow: the tail swishes, the muzzle chews, the eye blinks at the end of every fourth second
+    rotate_part(p_tail, (18 * sin_q(d2)) >> 10, 64 * Q, 116 * Q, 0, 0);
+    place_part(p_muzzle, 0, sin_q(d08));
+    int blink = d4 > 342;
+    show_part(p_eye, !blink);
+    show_part(p_blink, blink);
+    // the terminal's cursor
+    show_part(p_cursor, d1 < 198);
+    // the mother's saucer bobs, its lights run, the figure rises in the beam
+    place_part(p_saucer, 0, 2 * sin_q(d2));
+    int lit = (d1 * 57) >> 12;                                                     // d1 / 72 without a division
+    for (int i = 0; i < 5; ++i) show_part(p_light[i], i == lit);
+    place_part(p_figure, 0, -3 * (Q + cos_q(d4)));
+    // the delay's rings spread like the repeats
+    for (int k = 0; k < 3; ++k) {
+        i32 u = phase_unit(step_wrap(ph2, (u32)k * (FULL_TURN / 3), FULL_TURN));     // 0..1023
+        i32 r = 2 * Q + ((i32)(10.5 * Q) * u >> 10);
+        for (int c = 0; c < COPIES; ++c) { unit_circle(p_ring[k].n[c][0], r, 35 * Q, 125 * Q); unit_circle(p_ring[k].n[c][1], r, 35 * Q, 125 * Q); }
+    }
+    // the grid's point runs the crate's front edges
+    {
+        static const i32 CX[4] = { 12 * Q, 48 * Q, 60 * Q, 24 * Q };
+        static const i32 CY[4] = { 112 * Q, 112 * Q, (i32)(103.6 * Q), (i32)(103.6 * Q) };
+        i32 u = (i32)(((u32)ph4 * 5825u) >> 19);                                  // 0..4095 (ph4 / 90 without a division): the corner in the top two bits, the way between in the rest
+        int i = (u >> 10) & 3, j = (i + 1) & 3;
+        i32 t = u & 1023;
+        place_part(p_gridpoint, CX[i] + (((CX[j] - CX[i]) * t) >> 10), CY[i] + (((CY[j] - CY[i]) * t) >> 10));
+    }
+    // the race car shakes, its flame flickers
+    place_part(p_carbody, 0, (frames_shown & 1) ? (i32)(0.6 * Q) : 0);
+    scale_part(p_flame, Q + ((sin_q(d025) * Q / 2) >> 10), Q, 6 * Q, 0, 0, 0);
+    // the phone's handset swings, the crow turns its head
+    rotate_part(p_handset, (7 * sin_q(d2)) >> 10, 56 * Q, 120 * Q, 0, 0);
+    int left = d4 < 198;
+    show_part(p_crowl, left);
+    show_part(p_crowr, !left);
+    // the punch bag swings, the hit marks flash at the top of the swing
+    rotate_part(p_bag, (9 * sin_q(d1)) >> 10, 35 * Q, 100 * Q, 0, 0);
+    show_part(p_hits, sin_q(d1) > 717);
+    // the box car bounces on its coils
+    rotate_part(p_boxcar, (2 * sin_q(d08 + 108)) >> 10, 35 * Q, 122 * Q, 0, (3 * sin_q(d08)) >> 1);
+    // the ray gun's zigzag flickers, its burst turns, the dot blinks
+    show_part(p_zigzag, (frames_shown & 7) != 3);
+    rotate_part(p_burst, d2 * 2, (i32)(-3.8 * Q), (i32)(94.0 * Q), 0, 0);
+    show_part(p_fdot, d1 < 180);
+    // the vocoder breathes
+    scale_part(p_waves, Q + ((sin_q(d1) * 102) >> 10), Q + ((sin_q(d1) * 102) >> 10), 27 * Q, 108 * Q, 0, 0);
+    // the tumbleweed rolls the empty wagon: two turns per crossing, a little hop
+    {
+        i32 u = phase_unit(ph4);                                                   // 0..1023
+        int turn = (int)(((u32)u * 720u) >> 10);
+        i32 bounce = (sin_q((u * 540) >> 10) * 2);
+        if (bounce < 0) bounce = -bounce;
+        for (int c = 0; c < COPIES; ++c) rotate_about(n_weed[c], turn, 8 * Q, (i32)(138.5 * Q), 54 * u, -bounce);
+    }
+}
+
+// The card after a knob turn: the knob's colour and the value's word (an effect, an LFO kind, none), under the word
+// fx or lfo. Counted once a showing (I6 counted at a turn's age of 0 frames, which the LFO unit's age never is).
+static int card_counted;
+
+static void dress_card(int turn_knob, int turn_age, int value) {
+    int card = turn_knob >= 0 && turn_knob < WAGONS && turn_age < CARD_FRAMES;
+    if (card && !card_counted) ++card_shows;
+    card_counted = card;
+    for (int k = 0; k < WAGONS; ++k) {
+        show(n_cardbg[k], card && k == turn_knob);
+        show(n_cardknob[k], card && k == turn_knob);
+    }
+    for (int t = 0; t <= CARGOS; ++t) show(n_cardval[t], card && t == value);
+    show(n_cardlabel, !lfo_mode);
+    show(n_cardlabel_lfo, lfo_mode);
+    show(n_card, card);
+}
+
+// ---------------------------------------------------------------- I7: the LFO page, four UFOs
+//
+// The design since I6: the LFOs run side by side, so no train: four saucers, one per knob, the kind of LFO
+// under each glass, on a backdrop of their own. The same page: the train's world and the UFOs' are two sets of
+// groups of the one document, each shown by its display bytes, as the flow screen and the duck page share theirs
+// since G1b.
+//
+// A saucer and what rides under its glass are drawn about their own origin (UFO_OX, UFO_OY) and placed by one
+// matrix: turned about that point (the tilt) and moved to their place. What moves under the glass is a node of its
+// own inside the kind's drawing, moved in the saucer's frame (the renderer composes the two). The names are I6's
+// labels, in the labels' own frame. The constants are the artwork tool's (a test holds them together).
+enum { UFO_FIRST_X = 72, UFO_PITCH = 112, UFO_HOVER_Y = 80, UFO_OX = 60, UFO_OY = 70, UFO_LAND_DY = 20, UFO_EMPTY_DY = 8, UFO_NAME_DY = 25 - 78, UFO_LABEL_X = 35 };
+enum { UFO_ARC = 34, UFO_ARC_FRAMES = 16, UFO_LIGHTS = 7, UFO_STARS = 6, UFO_POOL_Y = 6, UFO_POOL_DY = 3, UFO_WORLD = 6, UFO_LEGS_AT = 870 };
+enum { UFO_GYRO_X = 61440, UFO_GYRO_Y = 46592, UFO_PLUG_X = 74035, UFO_PLUG_Y = 39834, UFO_BOAT_X = 61440, UFO_BOAT_Y = 44515, UFO_DIE_X = 70656, UFO_DIE_Y = 52224, UFO_PUCK_TRAVEL = 19497 };   // Q10: ufo_pivots()
+enum { UFO_DISH_X = 240, UFO_DISH_Y_Q = 164864, UFO_RANDOM_FRAMES = 35, UFO_SHOOT_EVERY = 350, UFO_SHOOT_FRAMES = 41 };
+enum { KIND_TREMOLO = 0, KIND_VALUE = 1, KIND_RANDOM = 2, KIND_ELEMENT = 3, KIND_MIDI = 4, KIND_VELOCITY = 5 };
+static const i32 UFO_GROUND_Q[WAGONS] = { 171448, 168326, 168326, 171448 };       // the moon's edge under the four places (ufo_ground_y)
+static const i32 UFO_LIGHT_X[UFO_LIGHTS] = { -35328, -23552, -11776, 0, 11776, 23552, 35328 };   // the rim's lights from the hull's middle (UFO_LIGHTS in the tool)
+static const i32 UFO_LIGHT_Y[UFO_LIGHTS] = { 4116, 2683, 1823, 1536, 1823, 2683, 4116 };
+
+static u8* n_fxworld[UFO_WORLD];                  // the train's world: hidden for the UFOs
+static u8* n_ufoscene;
+static u8* n_ufoshoot;
+static u8* n_ufodish;
+static u8* n_ufoflag[2];
+static u8* n_ufotw[UFO_STARS];
+static u8* n_ufobeam[2];
+static u8* n_ufopool;
+static u8* n_ufo[WAGONS][2];                      // a knob's saucer in its colour, and in the colour's dark step
+static u8* n_ufolegs[WAGONS][2];
+static u8* n_ufoblink[WAGONS];
+static u8* n_ufolite[WAGONS][2];
+static u8* n_ufoem[LFO_KINDS][COPIES][2];         // a kind under the glass, four copies, lit and dim
+static u8* n_ufonone[WAGONS];
+static u8* n_ufoarrow[WAGONS];
+static Part p_ufonote, p_ufoboat, p_ufodie, p_ufogyro, p_ufoplug, p_ufopuck;
+static i32 ufo_x[WAGONS], ufo_land[WAGONS], ufo_kick[WAGONS], ufo_level[WAGONS], ufo_level_to[WAGONS];
+static int ufo_place[WAGONS], ufo_arc[WAGONS], ufo_wait[WAGONS];
+static int ufo_seeded, scene_is_ufo = -1, ufo_light, ufo_logged;
+static u32 ufo_frames, ufo_notes_seen, ufo_lcg = 12345u, ufo_shoot_from, ufo_moves, ufo_landings;
+static i32 ufo_puck;
+
+#ifdef OP1F_R2_LFO_COPY
+extern "C" void lfo19_read_block(int place, int knob, int* out) asm("lfo19_read_block");
+extern "C" int lfo73_phase(int place, int knob, u32* out) asm("lfo73_phase");
+extern "C" int lfo77_tremolo_clock(int place, int knob, u32 nominal, int calibrate, u32* out) asm("lfo77_tremolo_clock");
+extern "C" int lfo79_rate_max(int kind) asm("lfo79_rate_max");
+extern "C" u32 lfo79_ms() asm("lfo79_ms");
+extern "C" int lfo92_random_target(int place, int knob, int* out, u32* source, u32* activity) asm("lfo92_random_target");
+extern "C" int lfo98_element_read(int place, int knob, int* out, u32* seq_out) asm("lfo98_element_read");
+extern "C" int lfo102_velocity_read(int place, int knob, int* out, u32* note_out) asm("lfo102_velocity_read");
+extern "C" int lfo82_random_rate_max() asm("lfo82_random_rate_max");
+// v30: 24 joined, individually transformed vector strips per slot.
+enum { WAVE_SEGMENTS = 32, WAVE_TOP = 50, WAVE_HEIGHT = 132, ROUTE_TOP_Y = 22, TYPE_BOTTOM_Y = 202, TYPE_BOTTOM_SCALE = 1408, ROUTE_TOP_SCALE = 1800 };
+static u8* wave_node[WAGONS][WAVE_SEGMENTS];
+static u32 wave_phase[WAGONS];
+static u32 free_value_previous[WAGONS], free_value_display[WAGONS];
+static u8 free_value_valid[WAGONS];
+// v81: bridge duplicate GUI samples using the last observed phase velocity.
+// Phase rates are in Q20 turns/ms; elapsed and predicted are bounded.
+static u32 value_rate[WAGONS], value_elapsed[WAGONS], value_predicted[WAGONS];
+static int wave_amount_abs(int n) {
+    if (n <= -32767 || n >= 32767) return 32767;
+    return n < 0 ? -n : n;
+}
+static void wave_find(void* screen) {
+    for (int k = 0; k < WAGONS; ++k) for (int i = 0; i < WAVE_SEGMENTS; ++i) {
+        char id[] = "w000";
+        int tens = i >= 30 ? 3 : (i >= 20 ? 2 : (i >= 10 ? 1 : 0));
+        id[1] = '0' + k; id[2] = '0' + tens; id[3] = '0' + i - tens * 10;
+        wave_node[k][i] = find(screen, id);
+        show(wave_node[k][i], 0);
+    }
+}
+static int wave_clamp(int n) { return n < 0 ? 0 : (n > 32767 ? 32767 : n); }
+// v79: the measured sync bins differ between VALUE and TREMOLO.
+static int wave_rate_split(int kind) { return kind == KIND_VALUE ? 8192 : 16384; }
+// Saturating fraction in Q14, without a variable divide or runtime helper.
+static int wave_fraction(int part, int whole) {
+    if (part <= 0 || whole <= 0) return 0;
+    if (part >= whole) return 16384;
+    u32 r = (u32)part, d = (u32)whole, q = 0;
+    for (int i = 0; i < 14; ++i) {
+        r <<= 1; q <<= 1;
+        if (r >= d) { r -= d; q |= 1u; }
+    }
+    return (int)q;
+}
+// Distance away from the slowest setting, normalized across both branches.
+// On the sync side use the eight actual division bins. On the free side,
+// interpolate continuously over the stock descriptor's range.
+static int wave_free_fastness(int speed, int split, int max_rate) {
+    return wave_fraction(speed - split, max_rate - split);
+}
+// v110: reduce each slow-rate stroke maximum by 35%, keeping the fast end.
+static i32 wave_rate_width(int speed, int split, int free_fastness, int max_width) {
+    const int min_width = 1600;
+    int bin = split >> 3;
+    // Linear through the centers of the eight sync divisions, then through
+    // the free branch. The two branches meet at the same maximum width.
+    int slow = speed < split ? wave_fraction(speed - (bin >> 1), split - bin)
+                             : 16384 - free_fastness;
+    return min_width + (((max_width - min_width) * slow) >> 14);
+}
+// v110: normalize AMOUNT against the native descriptor, including signed
+// amount controls. Fall back to the original Q15 scale if unavailable.
+static int wave110_normalized_amount(int value, int lo, int hi) {
+    int magnitude = wave_amount_abs(value);
+    if (lo >= hi || lo > 0 || hi < 0) return magnitude;
+    int limit = value < 0 ? -lo : hi;
+    if (limit <= 0 || limit >= 32767) return magnitude;
+    return wave_clamp(wave_fraction(magnitude, limit) << 1);
+}
+static int wave110_amount(int kind, int parameter, int value) {
+    const volatile short* entry = (const volatile short*)(0x840af940u + 48u * (u32)kind + 6u * (u32)parameter);
+    return wave110_normalized_amount(value, entry[0], entry[1]);
+}
+// The artwork is +/-1.3 units wide. Reserve the transformed half-stroke
+// before calculating the centerline excursion inside the same 92 px lane
+// as VELOCITY and MIDI. At full amount use the exact endpoint, not 32767/32768.
+static i32 wave110_amp(i32 width, int amount) {
+    i32 half_stroke = (width * 1332 + 1023) >> 10;
+    i32 limit = 46 * Q - half_stroke;
+    if (limit <= 0) return 0;
+    amount = wave_clamp(amount);
+    return amount == 32767 ? limit : (limit * amount) >> 15;
+}
+// Nominal timing from the measured tempo divisions at the test tempo.
+// Keep the fastest two divisions distinct while avoiding display aliasing.
+// Q8 Hz: .25, .5, 1, 2, 4, 8, 12, 16.
+static u32 wave_visual_rate(int speed, int split, int free_fastness) {
+    static const u32 hz[8] = {64u,128u,256u,512u,1024u,2048u,3072u,4096u};
+    if (speed < split) return hz[7 - (speed >> (split == 8192 ? 10 : 11))];
+    u32 pos = (u32)free_fastness * 7u;
+    u32 i = pos >> 14;
+    if (i >= 7u) return hz[7];
+    return hz[i] + (((hz[i + 1] - hz[i]) * (pos & 16383u)) >> 14);
+}
+// Divide a <=20-bit phase delta by a small time interval without a runtime divide.
+static u32 wave_div20(u32 n, u32 d) {
+    u32 q = 0, r = 0;
+    if (!d) return 0;
+    for (int i = 19; i >= 0; --i) {
+        r = (r << 1) | ((n >> i) & 1u);
+        if (r >= d) { r -= d; q |= 1u << i; }
+    }
+    return q;
+}
+static u32 wave_value_phase(int k, u32 phase, u32 dt, u32 nominal) {
+    const u32 rate_cap = 16777u; // 16 Hz in Q20 turns/ms
+    if (!free_value_valid[k]) {
+        free_value_previous[k] = free_value_display[k] = phase;
+        value_rate[k] = nominal;
+        value_elapsed[k] = value_predicted[k] = 0;
+        free_value_valid[k] = 1;
+        return phase;
+    }
+    u32 delta = phase - free_value_previous[k];
+    // Multiple callbacks in the same millisecond do not represent elapsed
+    // time. Keep the last sample so its delta is accounted for next frame.
+    if (!dt) return free_value_display[k];
+    u32 elapsed = value_elapsed[k] + dt;
+    u32 advance;
+    if (!delta) {
+        // Bridge a repeated native sample; the next fresh delta includes
+        // this interval, so remember the amount already displayed.
+        u32 rate = value_rate[k] ? value_rate[k] : nominal;
+        if (rate > rate_cap) rate = rate_cap;
+        advance = rate * dt;
+        if (elapsed <= 100u) {
+            value_elapsed[k] = elapsed;
+            value_predicted[k] += advance;
+        } else {
+            // The interval is too long to unwrap reliably. Reacquire at
+            // the next change instead of accumulating unbounded debt.
+            value_elapsed[k] = 101u;
+            value_predicted[k] = 0;
+        }
+    } else {
+        u32 measured = elapsed <= 100u ? wave_div20(delta >> 12, elapsed) : value_rate[k];
+        if (measured) value_rate[k] = measured > rate_cap ? rate_cap : measured;
+        u32 expected = (value_rate[k] ? value_rate[k] : nominal) * dt;
+        if (expected > rate_cap * dt) expected = rate_cap * dt;
+        if (!value_elapsed[k]) {
+            // Normal fresh sample: retain native phase increment, with
+            // the same high-rate visual limit as the previous renderer.
+            advance = delta >> 12;
+            if (advance > rate_cap * dt) advance = rate_cap * dt;
+        } else if (elapsed <= 100u) {
+            // Repay only the predicted portion of this native interval.
+            // Limit the correction to keep motion forward and smooth.
+            u32 total = delta >> 12;
+            if (total > rate_cap * elapsed) total = rate_cap * elapsed;
+            i32 correction = (i32)total - (i32)value_predicted[k];
+            u32 lo = expected >> 1, hi = expected + (expected >> 1);
+            advance = correction < (i32)lo ? lo : ((u32)correction > hi ? hi : (u32)correction);
+            if (advance > rate_cap * dt) advance = rate_cap * dt;
+        } else advance = expected;
+        free_value_previous[k] = phase;
+        value_elapsed[k] = value_predicted[k] = 0;
+    }
+    free_value_display[k] += advance << 12;
+    return free_value_display[k];
+}
+// v96: use only axis-aligned, positive-scale rectangles for RANDOM.
+// Each held value occupies a disjoint whole-pixel time band. The jump
+// occupies at most one pixel row and never spans an additional time band.
+static void random82_line(int k, int& n, i32 x0, i32 y0, i32 x1, i32 y1, i32 width) {
+    if (n >= WAVE_SEGMENTS || (x0 == x1 && y0 == y1)) return;
+    const i32 top = WAVE_TOP * Q, bottom = (WAVE_TOP + WAVE_HEIGHT) * Q;
+    i32 sy, sx, tx, ty;
+    if (x0 == x1) {
+        if (y1 <= y0) return;
+        sx = width; sy = y1-y0; tx = x0; ty = y0;
+    } else {
+        // Use the existing +/-1.3-wide strip with positive X/Y scaling.
+        // No rotated/reflected transforms or thick temporal connectors.
+        i32 delta = x1-x0;
+        if (delta < 0) delta = -delta;
+        sx = (delta * 395 + 1023) >> 10;
+        sy = Q; tx = (x0+x1) >> 1;
+        ty = y0-Q;
+        if (ty < top) return; // transition at the top is not visible yet
+        if (ty+sy > bottom) return;
+    }
+    u32 m[MATRIX_WORDS] = {(u32)sx,0,0,0,(u32)sy,0,(u32)tx,(u32)ty,Q};
+    apply(wave_node[k][n], m);
+    show(wave_node[k][n], 1);
+    ++n;
+}
+// v106: RANDOM is a settings-driven display oscillator, not a trace of
+// one note-dependent synth voice. Use a private seed and fixed event times.
+// Neither note counters nor native object pointers enter this renderer.
+enum { RANDOM90_EVENTS = 256 };
+struct Random90History {
+    u32 when[RANDOM90_EVENTS];
+    int value[RANDOM90_EVENTS];
+    u32 seed, last_event, period;
+    int head, count, valid, dest, param;
+};
+static Random90History random90[WAGONS];
+static void random106_push(Random90History& h, u32 when) {
+    // Same LCG constants as stock's RANDOM generator, but private state.
+    // This sequence does not claim to match any individual audio voice.
+    h.seed = h.seed * 1664525u + 1013904223u;
+    h.head = (h.head + 1) & (RANDOM90_EVENTS - 1);
+    h.when[h.head] = when;
+    h.value[h.head] = (int)(short)(h.seed >> 16);
+    if (h.count < RANDOM90_EVENTS) ++h.count;
+    h.last_event = when;
+}
+static i32 random110_offset(i32 amp, int value) {
+    return value == 32767 ? amp : (amp * value) >> 15;
+}
+static void random90_draw(int place, int k, i32 x, int speed, int amount, int max_rate, u32 now, int dest, int param) {
+    Random90History& h = random90[k];
+    if (h.valid && (h.dest != dest || h.param != param)) h.valid = 0;
+    const int split = 16384;
+    speed = wave_clamp(speed);
+    int free_fastness = wave_free_fastness(speed, split, max_rate);
+    int bin = speed < split ? (speed >> 11) : 7 - ((free_fastness * 7) >> 14);
+    int window_shift = bin + 8;
+    if (window_shift > 13) window_shift = 13;
+    u32 window = 1u << window_shift;
+    // Q8 Hz nominal visual rate; bounded 20-bit division, no runtime lib.
+    u32 period = wave_div20(256000u, wave_visual_rate(speed, split, free_fastness));
+    if (!period) period = 1u;
+    i32 width = wave_rate_width(speed, split, free_fastness, 11700); // 65% of v109's ~18000
+    const i32 top = WAVE_TOP * Q;
+    int n = 0;
+    if (!h.valid || now - h.last_event > 16384u) {
+        // Seed a complete history on first display or after long absence.
+        // Bound catchup work even when the page hasn't been open for hours.
+        h.valid = 1; h.dest = dest; h.param = param;
+        h.head = RANDOM90_EVENTS - 1; h.count = 0;
+        h.seed = 0xa23f812du ^ ((u32)(place + 1) * 2654435761u) ^ ((u32)(k + 1) * 2246822519u) ^ now;
+        h.period = period;
+        random106_push(h, now - window);
+    } else if (h.period != period) {
+        // Intentional rate change only. Keep old history; begin the new
+        // interval at the control change, without inventing a partial step.
+        h.period = period; h.last_event = now;
+    }
+    // v107: bounded event catchup. The minimum period is 62 ms
+    // (16 Hz visual cap), and the largest elapsed interval is 16384 ms.
+    // The bound therefore covers every due event without a quotient.
+    for (int event = 0; event < 265; ++event) {
+        if (now - h.last_event < h.period) break;
+        random106_push(h, h.last_event + h.period);
+    }
+    // Retain the sample spanning the bottom edge, even during long idle.
+    while (h.count > 1) {
+        int next_oldest = (h.head - h.count + 2) & (RANDOM90_EVENTS - 1);
+        if (now - h.when[next_oldest] < window) break;
+        --h.count;
+    }
+    i32 amp = wave110_amp(width, amount);
+    // Build disjoint, whole-pixel time bands first. A zero-height event
+    // cannot produce a connector/spike. Always fill the full 132 rows.
+    // If the history exceeds the 32-strip artwork budget, sample 16
+    // evenly spaced time bands instead of erasing the bottom of the plot.
+    i32 rows[WAVE_HEIGHT];
+    int index = h.head, row = 0;
+    for (int j = 0; j < h.count - 1; ++j) {
+        u32 age = now - h.when[index];
+        if (age >= window) break;
+        int end = (int)((age * WAVE_HEIGHT) >> window_shift);
+        i32 xx = x + random110_offset(amp, h.value[index]);
+        while (row < end) rows[row++] = xx;
+        index = (index + RANDOM90_EVENTS - 1) & (RANDOM90_EVENTS - 1);
+    }
+    i32 xx = x + random110_offset(amp, h.value[index]);
+    while (row < WAVE_HEIGHT) rows[row++] = xx;
+    int bands = 1;
+    for (int i = 1; i < WAVE_HEIGHT; ++i) if (rows[i] != rows[i-1]) ++bands;
+    const int max_bands = (WAVE_SEGMENTS + 1) >> 1;
+    if (bands > max_bands) {
+        for (int i = 0; i < max_bands; ++i) {
+            int lo = (i * WAVE_HEIGHT) >> 4;
+            int hi = ((i + 1) * WAVE_HEIGHT) >> 4;
+            i32 sample = rows[(lo + hi) >> 1];
+            for (int j = lo; j < hi; ++j) rows[j] = sample;
+        }
+    }
+    int start = 0;
+    for (int i = 1; i <= WAVE_HEIGHT; ++i) {
+        if (i < WAVE_HEIGHT && rows[i] == rows[start]) continue;
+        i32 y0 = top + start * Q, y1 = top + i * Q;
+        random82_line(k, n, rows[start], y0, rows[start], y1, width);
+        if (i < WAVE_HEIGHT) random82_line(k, n, rows[start], y1, rows[i], y1, width);
+        start = i;
+    }
+}
+
+// v98: genuine sampled ELEMENT history, fixed 64 ms spacing (2.048 s
+// across 32 strips). Store signed amount-scaled samples at capture time.
+// v100: advance the history at every display tick, holding the most
+// recent genuine sample if the DSP is suspended. No synthetic oscillator.
+struct Element98History {
+    int value[64], current, head, count, valid, mode, dest, param;
+    u32 seq, elapsed;
+};
+static Element98History element98[WAGONS];
+static void element98_draw(int place, int k, i32 x, const int* block, u32 dt) {
+    Element98History& h = element98[k];
+    int mode = block[0] >> 11, dest = block[2] >> 11, param = block[3];
+    if (h.valid && (h.mode != mode || h.dest != dest || h.param != param)) h.valid = 0;
+    int raw = 0;
+    u32 seq = 0;
+    int live = lfo98_element_read(place, k, &raw, &seq);
+    if (live < 0) h.valid = 0;
+    // Display time and source publication are independent. A held sample
+    // is a continuation of the last value, not a new measured modulation.
+    if (h.valid) {
+        h.elapsed += dt;
+        while (h.elapsed >= 64u) {
+            h.elapsed -= 64u;
+            h.head = (h.head + 1) & 63;
+            h.value[h.head] = h.current;
+            if (h.count < 32) ++h.count;
+        }
+    }
+    if (live == 1 && (!h.valid || seq != h.seq)) {
+        int amount = block[1];
+        if (amount < -32767) amount = -32767;
+        if (amount > 32767) amount = 32767;
+        int sample = (raw * amount) >> 15;
+        // v99: fixed source-specific DISPLAY gain, after signed AMOUNT.
+        // G-FORCE=1x, INPUT=16x, ENV=16x, SUM=24x.
+        // Do not amplify the oscillator or its audio-side captured values.
+        if (mode == 1 || mode == 2) sample *= 16;
+        else if (mode == 3) sample *= 24;
+        if (sample > 32767) sample = 32767;
+        if (sample < -32768) sample = -32768;
+        if (!h.valid) {
+            h.valid = 1; h.mode = mode; h.dest = dest; h.param = param;
+            h.head = 0; h.count = 1; h.value[0] = sample; h.elapsed = 0;
+        }
+        h.seq = seq; h.current = sample;
+    }
+    const i32 top = WAVE_TOP * Q, bottom = (WAVE_TOP + WAVE_HEIGHT) * Q;
+    const i32 width = 3 * (Q + Q / 2); // v100: triple ELEMENT stroke width
+    const i32 amp = 46 * Q - ((width * 1332 + 1023) >> 10);
+    int n = 0;
+    if (!h.valid) {
+        random82_line(k, n, x, top, x, bottom, width);
+        return;
+    }
+    i32 xx = x + ((amp * h.current) >> 15), yy = top;
+    for (int i = 0; i < h.count && n < WAVE_SEGMENTS; ++i) {
+        i32 nx = x + ((amp * h.value[(h.head - i) & 63]) >> 15);
+        i32 ny = top + (i32)(((h.elapsed + (u32)i * 64u) * (WAVE_HEIGHT * Q)) >> 11);
+        if (ny > bottom) break;
+        if (ny > yy) {
+            u32 m[MATRIX_WORDS] = {(u32)width,0,0,(u32)(nx-xx),(u32)(ny-yy+32),0,(u32)(xx-Q/4),(u32)yy,Q};
+            apply(wave_node[k][n], m); show(wave_node[k][n], 1); ++n;
+        }
+        xx = nx; yy = ny;
+    }
+    if (h.count == 1 && n == 0) random82_line(k, n, xx, top, xx, top + 4*Q, width);
+}
+
+// v104: held-width rectangles. The latest genuine note-on sets the
+// width until the next note-on, including during release and DSP idle.
+// Reuse the same 32 strips and 2048 ms wall-clock history as v103.
+enum { VELOCITY102_EVENTS = 32, VELOCITY104_WINDOW = 2048 };
+struct Velocity102History {
+    u32 when[VELOCITY102_EVENTS], seen;
+    int value[VELOCITY102_EVENTS], head, count, valid;
+};
+static Velocity102History velocity102[WAGONS];
+static i32 velocity104_width(int level) {
+    const i32 base = Q + Q / 2;
+    // Artwork is 2.6 units wide; match the established +/-46 px lane.
+    const i32 max_width = (92 * Q * 10) / 26;
+    level = wave_clamp(level);
+    if (level == 32767) return max_width;
+    return base + (((max_width - base) * level) >> 15);
+}
+static void velocity104_draw(int place, int k, i32 x, const int* block, u32 now, u32 notes) {
+    Velocity102History& h = velocity102[k];
+    if (!h.valid) {
+        h.valid = 1; h.head = 0; h.count = 1; h.seen = notes;
+        h.when[0] = now; h.value[0] = 0;
+    }
+    int raw = 0;
+    u32 note = 0;
+    int live = lfo102_velocity_read(place, k, &raw, &note);
+    if (live == 1 && (i32)(note - h.seen) > 0) {
+        h.seen = note;
+        int amount = wave_amount_abs(block[0]);
+        int dest_amount = wave_amount_abs(block[1]);
+        if (dest_amount > amount) amount = dest_amount;
+        raw = wave_clamp(raw);
+        // Preserve the exact full-scale endpoint without a runtime divide.
+        int level = amount == 32767 ? raw : (raw == 32767 ? amount : (raw * amount) >> 15);
+        if (level != h.value[h.head]) {
+            h.head = (h.head + 1) & (VELOCITY102_EVENTS - 1);
+            h.when[h.head] = now;
+            h.value[h.head] = level;
+            if (h.count < VELOCITY102_EVENTS) ++h.count;
+        }
+    }
+    // Keep the value covering the bottom of the window, even if the
+    // most recent note is minutes old. Never expire the current value.
+    while (h.count > 1) {
+        int next_oldest = (h.head - h.count + 2) & (VELOCITY102_EVENTS - 1);
+        if (now - h.when[next_oldest] < VELOCITY104_WINDOW) break;
+        --h.count;
+    }
+    const i32 top = WAVE_TOP * Q, bottom = (WAVE_TOP + WAVE_HEIGHT) * Q;
+    int n = 0, index = h.head;
+    i32 y = top;
+    for (int j = 0; j < h.count - 1; ++j) {
+        u32 age = now - h.when[index];
+        if (age >= VELOCITY104_WINDOW) break;
+        // Exact event times on the scrolling axis, with square edges.
+        i32 yy = top + (i32)((age * (WAVE_HEIGHT * Q)) >> 11);
+        if (yy > y) random82_line(k, n, x, y, x, yy, velocity104_width(h.value[index]));
+        y = yy;
+        index = (index + VELOCITY102_EVENTS - 1) & (VELOCITY102_EVENTS - 1);
+    }
+    if (bottom > y) random82_line(k, n, x, y, x, bottom, velocity104_width(h.value[index]));
+}
+
+// v109: read the four stock MIDI CC values directly. All three native MIDI
+// apply methods walk 0x0802e3e0 in four-byte strides, reading low halfwords
+// (subtract 64 for bipolar routes). No audio hooks or writes are needed.
+enum { MIDI109_ROWS = 16, MIDI109_STEP = 128, MIDI109_MASK = MIDI109_ROWS - 1 };
+static u8* midi109_node[WAGONS][MIDI109_ROWS + 1][4];
+struct Midi109History {
+    u32 anchor;
+    int valid, place, head;
+    u8 current[4], past[MIDI109_ROWS][4];
+};
+static Midi109History midi109[WAGONS];
+static u8 midi109_visible[WAGONS];
+static void midi109_find(void* screen) {
+    for (int k = 0; k < WAGONS; ++k) {
+        midi109[k].valid = 0;
+        midi109_visible[k] = 0;
+        for (int r = 0; r <= MIDI109_ROWS; ++r) for (int c = 0; c < 4; ++c) {
+            char id[] = "m0000";
+            id[1] = '0' + k; id[2] = '0' + c;
+            id[3] = '0' + (r >= 10); id[4] = '0' + r - (r >= 10 ? 10 : 0);
+            midi109_node[k][r][c] = find(screen, id);
+            show(midi109_node[k][r][c], 0);
+        }
+    }
+}
+static void midi109_hide(int k) {
+    if (!midi109_visible[k]) return;
+    for (int r = 0; r <= MIDI109_ROWS; ++r) for (int c = 0; c < 4; ++c)
+        show(midi109_node[k][r][c], 0);
+    midi109_visible[k] = 0;
+}
+static void midi109_row(int k, int row, i32 x, i32 y, i32 height, const u8* values) {
+    i32 widths[4]; i32 total = 0;
+    // A unit-width SVG rectangle. 23 px per stream, exact endpoint at 127.
+    // Reciprocal 189900 / 1024 approximates 23*1024/127 (rounded to Q10 pixels).
+    for (int c = 0; c < 4; ++c) {
+        widths[c] = values[c] == 127 ? 23 * Q : ((int)values[c] * 189900 + 512) >> 10;
+        total += widths[c];
+    }
+    i32 left = x - (total >> 1);
+    for (int c = 0; c < 4; ++c) {
+        u8* node = midi109_node[k][row][c];
+        if (height > 0 && widths[c] > 0) {
+            u32 m[MATRIX_WORDS] = {(u32)widths[c],0,0,0,(u32)height,0,(u32)left,(u32)y,Q};
+            apply(node, m); show(node, 1);
+        } else show(node, 0);
+        left += widths[c];
+    }
+}
+static void midi109_draw(int place, int k, i32 x, u32 now) {
+    Midi109History& h = midi109[k];
+    const volatile u32* source = (const volatile u32*)0x0802e3e0u;
+    u32 raw[4]; u8 incoming[4];
+    for (int c = 0; c < 4; ++c) {
+        raw[c] = source[c];
+        u32 value = raw[c] & 0xffffu;
+        // Unexpected source encoding is logged; do not create a false full-width band.
+        incoming[c] = value <= 127u ? (u8)value : (h.valid && h.place == place ? h.current[c] : 0);
+    }
+    if (!h.valid || h.place != place) {
+        h.valid = 1; h.place = place; h.head = 0; h.anchor = now;
+        for (int c = 0; c < 4; ++c) h.current[c] = incoming[c];
+        for (int r = 0; r < MIDI109_ROWS; ++r) for (int c = 0; c < 4; ++c)
+            h.past[r][c] = h.current[c];
+    }
+    u32 steps = (now - h.anchor) >> 7;
+    if (steps >= MIDI109_ROWS) {
+        // History not observed during a long gap: retain the last known values.
+        for (int r = 0; r < MIDI109_ROWS; ++r) for (int c = 0; c < 4; ++c)
+            h.past[r][c] = h.current[c];
+        h.head = 0;
+    } else {
+        for (u32 i = 0; i < steps; ++i) {
+            h.head = (h.head + 1) & MIDI109_MASK;
+            for (int c = 0; c < 4; ++c) h.past[h.head][c] = h.current[c];
+        }
+    }
+    h.anchor += steps << 7;
+    for (int c = 0; c < 4; ++c) h.current[c] = incoming[c];
+    const i32 top = WAVE_TOP * Q, bottom = (WAVE_TOP + WAVE_HEIGHT) * Q;
+    const i32 row_height = (WAVE_HEIGHT * Q) >> 4;
+    i32 height = (i32)((now - h.anchor) * (u32)row_height >> 7);
+    midi109_row(k, 0, x, top, height, h.current);
+    i32 y = top + height;
+    for (int r = 0; r < MIDI109_ROWS; ++r) {
+        i32 end = y + row_height;
+        if (end > bottom) end = bottom;
+        midi109_row(k, r + 1, x, y, end - y, h.past[(h.head - r) & MIDI109_MASK]);
+        y = end;
+    }
+    midi109_visible[k] = 1;
+    if ((ufo_frames & 15u) == 0u)
+        STOCK_LOG(3, LOG_FILE, 109, "LFO109 MIDI slot=%d knob=%d raw=%08x,%08x,%08x,%08x cc=%u,%u,%u,%u", place, k,
+                  raw[0], raw[1], raw[2], raw[3], (u32)incoming[0], (u32)incoming[1], (u32)incoming[2], (u32)incoming[3]);
+}
+
+static void wave_draw(int k, i32 x, int speed, int amount, int kind, int native_phase, u32 phase, int max_rate, u32 dt) {
+    int periodic = kind == KIND_TREMOLO || kind == KIND_VALUE || kind == KIND_RANDOM;
+    int two_branches = kind == KIND_VALUE || kind == KIND_TREMOLO;
+    speed = wave_clamp(speed); amount = wave_clamp(amount);
+    int split = wave_rate_split(kind), free_fastness = 0;
+    int shape_speed = speed;
+    if (two_branches && speed >= split) {
+        free_fastness = wave_free_fastness(speed, split, max_rate);
+        // Mirror the spatial density as well, so the free branch has the
+        // same general scroll character as its tempo-locked counterpart.
+        shape_speed = split - 1 - ((free_fastness * (split - 1)) >> 14);
+    }
+    int travel;
+    if (shape_speed < 4096) travel = 4096 - ((shape_speed * 3072) >> 12);
+    else if (shape_speed < 16384) travel = 1024 - (((shape_speed - 4096) * 3641) >> 16);
+    else travel = 320 - (((shape_speed - 16384) * 256) >> 14);
+    int span = 300 + ((travel * 724) >> 12);
+    u32 step = ((u32)span * (u32)travel * 497u) >> 16;
+    step += (((step * (u32)travel) >> 12) * 307u) >> 10;
+    i32 width = Q + Q / 2;
+    if (periodic) {
+        step += (step * (u32)(32767 - speed)) >> 15;
+        if (two_branches) {
+            width = wave_rate_width(speed, split, free_fastness, 19500); // 65% of v109's 30000
+            // Native timing is preferred in both rate branches.
+            // Use the mirrored elapsed-time clock only as a fallback.
+            // 360*1024 / (256*1000) = 1.44; bounded 32-bit arithmetic.
+            step = (wave_visual_rate(speed, split, free_fastness) * dt * 1475u) >> 10;
+        } else {
+            // Preserve RANDOM's v74 width mapping and scroll timing.
+            if (speed < 4096) width = 640 + ((speed * 5260) >> 12);
+            else if (speed < 16384) width = 5900 + (((speed - 4096) * 4453) >> 12);
+            else width = 19260 + (((speed - 16384) * 9540) >> 14);
+        }
+    }
+    // Center the complete stroke inside the symmetric 92 px lane.
+    i32 amp = wave110_amp(width, amount);
+    // Both supported VALUE rate branches use the measured phase velocity;
+    // short repeated samples are bridged without snapping to a new phase.
+    if (native_phase && kind == KIND_VALUE) {
+        // Q8 Hz * 2^20 / (256 * 1000) = Q8 Hz * 4.096
+        u32 hz = wave_visual_rate(speed, split, free_fastness);
+        u32 nominal = (hz * 4194u) >> 10;
+        u32 display = wave_value_phase(k, phase, dt, nominal);
+        wave_phase[k] = ((display >> 16) * 45u) >> 3;
+    } else {
+        free_value_valid[k] = 0;
+        if (native_phase) wave_phase[k] = ((phase >> 16) * 45u) >> 3;
+        else wave_phase[k] = step_wrap(wave_phase[k], step, 360u * Q);
+    }
+    int base = phase_deg(wave_phase[k]);
+    i32 xx = x + ((amp * sin_q(-base)) >> 10);
+    i32 yy = WAVE_TOP * Q;
+    for (int i = 0; i < WAVE_SEGMENTS; ++i) {
+        int deg = (((i + 1) * span) >> 5) - base;
+        i32 nx = x + ((amp * sin_q(deg)) >> 10);
+        i32 ny = WAVE_TOP * Q + ((((i + 1) * WAVE_HEIGHT) << 10) >> 5);
+        u32 m[MATRIX_WORDS] = { (u32)width, 0, 0, (u32)(nx - xx), (u32)(ny - yy + 32), 0, (u32)xx, (u32)yy, Q };
+        apply(wave_node[k][i], m);
+        show(wave_node[k][i], 1);
+        xx = nx; yy = ny;
+    }
+}
+static u8* diag_group[WAGONS][2];
+static u8* diag_seg[WAGONS][2][5][7];
+static u8* diag_minus[WAGONS][2];
+static void diag_find(void* screen) {
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < 2; ++r) {
+        char id[] = "r00000";
+        id[1] = '0' + k; id[2] = '0' + r;
+        id[3] = 'g'; id[4] = '0'; id[5] = '0'; diag_group[k][r] = find(screen, id);
+        id[3] = 'm'; diag_minus[k][r] = find(screen, id);
+        id[3] = 's';
+        for (int d = 0; d < 5; ++d) for (int a = 0; a < 7; ++a) {
+            id[4] = '0' + d; id[5] = '0' + a; diag_seg[k][r][d][a] = find(screen, id);
+        }
+    }
+}
+static void diag_hide() {
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < 2; ++r) show(diag_group[k][r], 0);
+}
+static u8* type_group[WAGONS][LFO_KINDS];
+static void type_find(void* screen) {
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < LFO_KINDS; ++r) {
+        char id[] = "bt00";
+        id[2] = '0' + k; id[3] = '0' + r;
+        type_group[k][r] = find(screen, id);
+        show(type_group[k][r], 0);
+    }
+}
+static void type_hide() {
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < LFO_KINDS; ++r) show(type_group[k][r], 0);
+}
+static u8* route_group[WAGONS][22];
+static void route_find(void* screen) {
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < 22; ++r) {
+        char id[] = "rt00";
+        id[2] = '0' + k; id[3] = r < 10 ? '0' + r : 'a' + r - 10;
+        route_group[k][r] = find(screen, id);
+    }
+}
+static void route_hide() {
+    type_hide();
+    for (int k = 0; k < WAGONS; ++k) for (int r = 0; r < 22; ++r) show(route_group[k][r], 0);
+}
+static void route_label(int k, int kind, const int* route, i32 x, i32 y_q, i32 scale_q) {
+    int label = -1;
+    if (kind == KIND_VALUE) {
+        int dest = route[0], param = route[1];
+        if (param >= 0 && param < 16384) {
+            if (dest >= 0 && dest < 4096) label = param >> 12;
+            else if (dest >= 8192 && dest < 12288) label = 4 + (param >> 12);
+            else if (kind == KIND_VALUE && dest >= 4096 && dest < 8192) label = 12 + (param >> 12); // provisional envelope band
+        }
+        if (label < 0) label = 8;
+    } else if (kind == KIND_RANDOM) {
+        int dest = route[0], param = route[1];
+        // Five positions measured on hardware, about 6898.5 units apart.
+        int index = -1;
+        if (param >= 0 && param <= 32767) {
+            index = 0;
+            if (param >= 3449) ++index;
+            if (param >= 10348) ++index;
+            if (param >= 17246) ++index;
+            if (param >= 24145) ++index;
+        }
+        // Hardware samples: SYN 1024, ENV 2986, FX 4261, VOL 6583.
+        // Midpoint boundaries; ENV parameter positions remain provisional.
+        if (dest >= 0 && dest < 2005) label = index < 0 ? 17 : (index == 4 ? 9 : index);
+        else if (dest >= 2005 && dest < 3624) label = index >= 0 && index < 4 ? 12 + index : 18;
+        else if (dest >= 3624 && dest < 5422) label = index < 0 ? 19 : (index == 4 ? 10 : 4 + index);
+        else if (dest >= 5422 && dest < 8192) label = 16;
+        else label = 8;
+    } else if (kind == KIND_ELEMENT) {
+        int dest = route[0], param = route[1];
+        // Hardware-confirmed destination categories; provisional VALUE-style
+        // parameter bins, with category-only fallback outside their range.
+        int index = (param >= 0 && param < 16384) ? (param >> 12) : -1;
+        label = 8;
+        if (dest >= 0 && dest < 2336) label = index >= 0 ? index : 17;
+        else if (dest >= 2336 && dest < 3456) label = index >= 0 ? 12 + index : 18;
+        else if (dest >= 3456 && dest < 5696) label = index >= 0 ? 4 + index : 19;
+        else if (dest >= 5696 && dest < 8500) label = 16;
+    } else if (kind == KIND_VELOCITY) {
+        int dest = route[0];
+        // Hardware samples 2000 SYN, 4464 FX, 4688 ENV, 7168 VOL.
+        label = 8;
+        if (dest >= 0 && dest < 3232) label = 17;
+        else if (dest >= 3232 && dest < 4576) label = 19;
+        else if (dest >= 4576 && dest < 5928) label = 18;
+        else if (dest >= 5928 && dest < 8500) label = 16;
+    } else if (kind == KIND_TREMOLO) label = 11;
+    else if (kind == KIND_MIDI) label = 20; // CC 1-4: four independent CC destinations
+    else if (kind >= 0 && kind < LFO_KINDS) label = 8;
+    for (int r = 0; r < 22; ++r) {
+        if (r == label) scale_about(route_group[k][r], scale_q, scale_q, 0, 202 * Q, x, y_q - 202 * Q);
+        show(route_group[k][r], r == label);
+    }
+}
+#endif
+
+static void find_ufos(void* s) {
+#ifdef OP1F_R2_LFO_COPY
+    route_find(s);
+    type_find(s);
+    wave_find(s);
+    midi109_find(s);
+    return; // do not search for retired scenery, popups or diagnostics
+    diag_find(s); // retain legacy shared source reference
+#endif
+    static const char* const WORLD[UFO_WORLD] = { "fxsky", "fxclouds", "fxfar", "fxhills", "fxline", "fxloco" };
+    for (int i = 0; i < UFO_WORLD; ++i) n_fxworld[i] = find(s, WORLD[i]);
+    n_ufoscene = find(s, "ufoscene");
+    n_ufoshoot = find(s, "ufoshoot");
+    n_ufodish = find(s, "ufodish");
+    n_ufoflag[0] = find(s, "ufoflag1");
+    n_ufoflag[1] = find(s, "ufoflag2");
+    for (int i = 0; i < UFO_STARS; ++i) n_ufotw[i] = find_fmt(s, "ufotw", 0, i + 1, 0);
+    n_ufobeam[0] = find(s, "ufobeama");
+    n_ufobeam[1] = find(s, "ufobeamb");
+    n_ufopool = find(s, "ufopool");
+    for (int k = 0; k < WAGONS; ++k) {
+        n_ufo[k][0] = find_fmt(s, "ufo", 0, k + 1, 0);
+        n_ufo[k][1] = find_fmt(s, "ufod", 0, k + 1, 0);
+        n_ufolegs[k][0] = find_fmt(s, "ufolegs", 0, k + 1, 0);
+        n_ufolegs[k][1] = find_fmt(s, "ufolegsd", 0, k + 1, 0);
+        n_ufoblink[k] = find_fmt(s, "ufoblink", 0, k + 1, 0);
+        n_ufolite[k][0] = find_fmt(s, "ufolite", 0, k + 1, "a");
+        n_ufolite[k][1] = find_fmt(s, "ufolite", 0, k + 1, "b");
+        n_ufonone[k] = find_fmt(s, "ufonone", 0, k + 1, 0);
+        n_ufoarrow[k] = find_fmt(s, "ufoarrow", 0, k + 1, 0);
+    }
+    for (int kind = 0; kind < LFO_KINDS; ++kind) {
+        for (int c = 0; c < COPIES; ++c) {
+            n_ufoem[kind][c][0] = find_copy(s, "ufoem_", NAMES[TYPES + kind], -1, 0, c);
+            n_ufoem[kind][c][1] = find_copy(s, "ufoed_", NAMES[TYPES + kind], -1, 0, c);
+        }
+    }
+    find_part(s, &p_ufonote, "ufonote", -1);
+    find_part(s, &p_ufoboat, "ufoboat", -1);
+    find_part(s, &p_ufodie, "ufodie", -1);
+    find_part(s, &p_ufogyro, "ufogyro", -1);
+    find_part(s, &p_ufoplug, "ufoplug", -1);
+    find_part(s, &p_ufopuck, "ufopuck", -1);
+}
+
+static void hide_ufos() {
+#ifdef OP1F_R2_LFO_COPY
+    route_hide();
+    diag_hide();
+    for (int k = 0; k < WAGONS; ++k) midi109_hide(k);
+    for (int k = 0; k < WAGONS; ++k) for (int i = 0; i < WAVE_SEGMENTS; ++i) show(wave_node[k][i], 0);
+#endif
+    show(n_ufoscene, 0); show(n_ufoshoot, 0); show(n_ufobeam[0], 0); show(n_ufobeam[1], 0); show(n_ufopool, 0);
+    for (int k = 0; k < WAGONS; ++k) { show(n_ufo[k][0], 0); show(n_ufo[k][1], 0); show(n_ufonone[k], 0); show(n_ufoarrow[k], 0); }
+    for (int kind = 0; kind < LFO_KINDS; ++kind) {
+        for (int c = 0; c < COPIES; ++c) { show(n_ufoem[kind][c][0], 0); show(n_ufoem[kind][c][1], 0); }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) show(n_label[TYPES + kind][c], 0);
+    }
+}
+
+// The one or the other scene: the world's groups by their display bytes, and the other scene's own nodes out.
+static void show_scene(int ufo) {
+    for (int i = 0; i < UFO_WORLD; ++i) show(n_fxworld[i], !ufo);
+    show(n_ufoscene, 0);
+    if (ufo) hide_wagons();
+    else hide_ufos();
+}
+
+// A part under the glass, in the lit copies only: under a saucer that stands, nothing moves.
+static __attribute__((unused)) void place_lit(const Part& p, i32 tx_q, i32 ty_q) { for (int c = 0; c < COPIES; ++c) place(p.n[c][0], tx_q, ty_q); }
+static __attribute__((unused)) void rotate_lit(const Part& p, int deg, i32 cx_q, i32 cy_q, i32 dx_q, i32 dy_q) { for (int c = 0; c < COPIES; ++c) rotate_about(p.n[c][0], deg, cx_q, cy_q, dx_q, dy_q); }
+
+// How a saucer flies is how its kind of LFO moves a sound: the value kind sways, the
+// tremolo kind shivers, the random kind jumps from height to height, the element kind tilts, the midi kind steps, the
+// velocity kind kicks up at each note and settles. dy in Q10 pixels, the tilt in degrees.
+#ifndef OP1F_R2_LFO_COPY
+static void ufo_flight(int kind, int k, i32* dy, int* tilt) {
+    int d2 = phase_deg(ph2) + 97 * k, d4 = phase_deg(ph4) + 77 * k;
+    *dy = 0;
+    *tilt = 0;
+    if (kind == KIND_VALUE) {
+        *dy = 5 * sin_q(d2);
+    } else if (kind == KIND_TREMOLO) {
+        *dy = ((1638 * sin_q(phase_deg(ph025) + 40 * k)) >> 10) + ((1536 * sin_q(d4)) >> 10);
+    } else if (kind == KIND_RANDOM) {
+        if (--ufo_wait[k] <= 0) {
+            ufo_wait[k] = UFO_RANDOM_FRAMES;
+            ufo_lcg = ufo_lcg * 1664525u + 1013904223u;
+            ufo_level_to[k] = (i32)((ufo_lcg >> 20) & 0xfffu) * 3 - 6 * Q;       // six pixels either way
+        }
+        ufo_level[k] += (ufo_level_to[k] - ufo_level[k]) >> 1;
+        *dy = ufo_level[k];
+    } else if (kind == KIND_ELEMENT) {
+        *dy = (1536 * sin_q(d2)) >> 10;
+        *tilt = (7 * sin_q(d4)) >> 10;
+    } else if (kind == KIND_MIDI) {
+        static const i32 STEP[4] = { -5 * Q, -1536, 3 * Q, 0 };
+        int d = d4;
+        while (d >= 360) d -= 360;
+        ufo_level[k] += (STEP[(d * 91) >> 13] - ufo_level[k]) >> 1;                // a step a second (d / 90 without a division)
+        *dy = ufo_level[k];
+    } else if (kind == KIND_VELOCITY) {
+        *dy = -9 * ufo_kick[k];
+    }
+}
+
+#endif
+
+#ifdef OP1F_R2_LFO_COPY
+static void dress_ufo(const Op1fLfoTrainView& v) {
+    ++ufo_frames;
+    static u32 wave_previous_ms;
+    static int wave_previous_place = -1;
+    u32 wave_now = lfo79_ms();
+    u32 wave_dt = wave_now - wave_previous_ms;
+    wave_previous_ms = wave_now;
+    if (!ufo_seeded || wave_previous_place != v.slot) wave_dt = 0;
+    else if (wave_dt > 100u) wave_dt = 100u;
+    // Clear the old scene and labels first. Each active slot is then dressed anew.
+    hide_ufos();
+    for (int k = 0; k < WAGONS; ++k) {
+        show(n_ufolegs[k][0], 0); show(n_ufolegs[k][1], 0);
+        show(n_ufoblink[k], 0); show(n_ufolite[k][0], 0); show(n_ufolite[k][1], 0);
+        if (!ufo_seeded) wave_phase[k] = 0;
+        if (!ufo_seeded || wave_previous_place != v.slot) {
+            free_value_valid[k] = 0;
+            random90[k].valid = 0;
+            element98[k].valid = 0;
+            if (wave_previous_place != v.slot) { velocity102[k].valid = 0; midi109[k].valid = 0; }
+        }
+    }
+    wave_previous_place = v.slot;
+    for (int p = 0; p < WAGONS; ++p) {
+        int k = v.order[p] & 3;
+        int kind = v.kind[k];
+        i32 x = (UFO_FIRST_X + UFO_PITCH * p) * Q;
+        // Update the per-encoder clock even at the fastest sync settings.
+        // This also invalidates the cache when the wagon is disabled or
+        // assigned a different LFO kind; it never touches audio state.
+        u32 tremolo_phase = 0;
+        if (kind != KIND_TREMOLO || !v.on[k])
+            lfo77_tremolo_clock(v.slot, k, 0, 0, &tremolo_phase);
+        if (kind < 0 || kind >= LFO_KINDS || !v.on[k]) {
+            free_value_valid[k] = 0;
+            random90[k].valid = 0;
+            element98[k].valid = 0;
+            velocity102[k].valid = 0;
+            midi109[k].valid = 0;
+            // Inactive slots show a subdued placeholder rather than an empty screen.
+            scale_about(route_group[k][21], Q, Q, 0, 202 * Q, x, (ROUTE_TOP_Y - 202) * Q);
+            show(route_group[k][21], 1);
+            continue;
+        }
+        int block[8]; // lfo19_read_block writes every entry, including on failure.
+        lfo19_read_block(v.slot, k, block);
+        // VALUE/RANDOM use the first two stored controls. Other kinds are
+        // provisional symbolic displays; MIDI/VELOCITY have no periodic rate.
+        int speed = block[0], amount = block[1];
+        if (kind == KIND_VALUE || kind == KIND_TREMOLO || kind == KIND_RANDOM)
+            amount = wave110_amount(kind, 1, amount);
+        if (kind == KIND_TREMOLO) {
+            int pitch_or_volume = wave110_amount(kind, 2, block[2]);
+            if (pitch_or_volume > amount) amount = pitch_or_volume;
+        }
+        if (kind == KIND_MIDI || kind == KIND_VELOCITY) { speed = 4096; amount = 8192; }
+        u32 phase = 0;
+        int max_rate = lfo79_rate_max(kind);
+        int split = wave_rate_split(kind);
+        // v80: use the native clock on both sides of the slowest rate.
+        // Retain the v79 visual fallback for the fastest synced divisions.
+        int use_native = speed >= (split >> 2);
+        int native_phase = kind == KIND_VALUE && use_native && lfo73_phase(v.slot, k, &phase);
+        if (kind == KIND_TREMOLO) {
+            u32 nominal = wave_visual_rate(wave_clamp(speed), split, wave_free_fastness(speed, split, max_rate));
+            // Q8 Hz -> native step at 88200 ticks/s (190.218 step units).
+            // Preserve the distinct nominal 12/16 Hz fastest sync bins.
+            native_phase = lfo77_tremolo_clock(v.slot, k, nominal * 190u, use_native, &tremolo_phase);
+            phase = tremolo_phase;
+        }
+        if (kind != KIND_VELOCITY) velocity102[k].valid = 0;
+        if (kind != KIND_MIDI) midi109[k].valid = 0;
+        if (kind == KIND_RANDOM) {
+            free_value_valid[k] = 0;
+            element98[k].valid = 0;
+            random90_draw(v.slot, k, x, speed, amount, lfo82_random_rate_max(), wave_now, block[2], block[7]);
+        } else if (kind == KIND_ELEMENT) {
+            random90[k].valid = 0;
+            free_value_valid[k] = 0;
+            element98_draw(v.slot, k, x, block, wave_dt);
+        } else if (kind == KIND_MIDI) {
+            random90[k].valid = 0;
+            element98[k].valid = 0;
+            free_value_valid[k] = 0;
+            midi109_draw(v.slot, k, x, wave_now);
+        } else if (kind == KIND_VELOCITY) {
+            random90[k].valid = 0;
+            element98[k].valid = 0;
+            free_value_valid[k] = 0;
+            velocity104_draw(v.slot, k, x, block, wave_now, v.notes);
+        } else {
+            random90[k].valid = 0;
+            element98[k].valid = 0;
+            wave_draw(k, x, speed, amount, kind, native_phase, phase, max_rate, wave_dt);
+        }
+        int route[2] = {block[2], kind == KIND_RANDOM ? block[7] : block[3]};
+        route_label(k, kind, route, x, ROUTE_TOP_Y * Q, ROUTE_TOP_SCALE);
+        scale_about(type_group[k][kind], TYPE_BOTTOM_SCALE, TYPE_BOTTOM_SCALE, 0, 202 * Q, x, (TYPE_BOTTOM_Y - 202) * Q);
+        show(type_group[k][kind], 1);
+    }
+    ufo_seeded = 1;
+    // No knob-turn card on this page; the labels already show the kind.
+    dress_card(-1, 0, NONE_INDEX);
+
+}
+#else
+static void dress_ufo(const Op1fLfoTrainView& v) {
+    int shift = STOCK_SHIFT() != 0;
+    int d08 = phase_deg(ph08), d2 = phase_deg(ph2), d4 = phase_deg(ph4);
+    ++ufo_frames;
+    int note = v.notes != ufo_notes_seen;                                          // a note started: the velocity kind's kick, and its puck
+    ufo_notes_seen = v.notes;
+    if (note) ufo_puck = Q;
+    else ufo_puck -= ufo_puck >> 3;
+    if ((ufo_frames & 3u) == 0 && ++ufo_light >= UFO_LIGHTS) ufo_light = 0;       // the rim's light a step every fourth frame
+    int shown_em[LFO_KINDS][COPIES][2], shown_name[LFO_KINDS][LABEL_VARIANTS], used[LFO_KINDS];
+    for (int kind = 0; kind < LFO_KINDS; ++kind) {
+        used[kind] = 0;
+        for (int c = 0; c < COPIES; ++c) { shown_em[kind][c][0] = 0; shown_em[kind][c][1] = 0; }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) shown_name[kind][c] = 0;
+    }
+    int beam = 0;
+    i32 beam_x = 0, beam_ground = 0;
+#ifdef OP1F_R2_LFO_COPY
+    i32 beam_y = 0;
+    int beam_value = 16384;
+#endif
+    for (int p = 0; p < WAGONS; ++p) {
+        int k = v.order[p] & 3;
+        int kind = v.kind[k];
+        int has = kind >= 0 && kind < LFO_KINDS;
+        int off = has && !v.on[k];
+        int dark = off || !has;
+        i32 target_x = (UFO_FIRST_X + UFO_PITCH * p) * Q;
+        if (!ufo_seeded) { ufo_x[k] = target_x; ufo_place[k] = p; ufo_land[k] = off ? Q : 0; ufo_arc[k] = 0; }
+        if (ufo_place[k] != p) {                                                   // moved: the turned one flies over its neighbour, which slides under it
+            if (v.turn_move && v.turn_knob == k && v.turn_age <= 3) { ufo_arc[k] = UFO_ARC_FRAMES; ++ufo_moves; }
+            ufo_place[k] = p;
+        }
+        ufo_x[k] += (target_x - ufo_x[k]) >> 2;
+        i32 land_to = off ? Q : 0;
+        if (ufo_land[k] != land_to && (ufo_land[k] == 0 || ufo_land[k] == Q)) ++ufo_landings;
+        ufo_land[k] += (land_to - ufo_land[k]) >> 3;
+        if (land_to - ufo_land[k] < 8 && ufo_land[k] - land_to < 8) ufo_land[k] = land_to;
+        if (note && kind == KIND_VELOCITY) ufo_kick[k] = Q;
+        else ufo_kick[k] -= ufo_kick[k] >> 3;
+        i32 dy = 0;
+        int tilt = 0;
+#ifdef OP1F_R2_LFO_COPY
+        // v29: the UFOs stay at a fixed height; the live destination value instead
+        // modulates the width of the selected search beam. Keep a smoothed copy of
+        // each knob's live value so the beam animation does not chatter.
+        int value = 16384;
+        int have_live = has && !off && lfo21_live(v.slot, k, &value) == 1;
+        if (have_live) {
+            if (value < 0) value = 0;
+            if (value > 32767) value = 32767;
+        }
+        int target = have_live ? value : 16384;
+        if (!ufo_seeded || off) ufo_level[k] = target;
+        else {
+            i32 delta = target - ufo_level[k];
+            if (delta > -4 && delta < 4) ufo_level[k] = target;
+            else ufo_level[k] += delta >> 2;
+        }
+        dy = !has ? UFO_EMPTY_DY * Q : 0;
+#else
+        if (has && !off) ufo_flight(kind, k, &dy, &tilt);
+        else if (!has) dy = UFO_EMPTY_DY * Q + ((819 * sin_q(d4 + 90 * k)) >> 10);
+#endif
+        i32 fly = Q - ufo_land[k];
+        dy = (dy * fly) >> 10;
+        tilt = (tilt * fly) >> 10;
+        i32 hover = UFO_HOVER_Y * Q + dy;
+        i32 stand = UFO_GROUND_Q[p] - UFO_LAND_DY * Q;
+        i32 y = hover + (((stand - hover) * ufo_land[k]) >> 10);
+        if (ufo_arc[k] > 0) {                                                      // the arc of a move: a half turn of the sine in sixteen frames
+            y -= UFO_ARC * sin_q(((UFO_ARC_FRAMES - ufo_arc[k]) * 45) >> 2);
+            --ufo_arc[k];
+        }
+        i32 x = ufo_x[k];
+        int variant = dark ? 1 : 0;
+        rotate_about(n_ufo[k][variant], tilt, UFO_OX * Q, UFO_OY * Q, x - UFO_OX * Q, y - UFO_OY * Q);
+        if (!ufo_logged && k == 0) {                                               // the first saucer's matrix as applied, once, for the read-out
+            ufo_logged = 1;
+            const u32* m = last_matrix;
+            STOCK_LOG(3, LOG_FILE, 6, "ufo matrices: knob 0 at (%d, %d) x1024, tilt %d = [%d %d %d %d %d %d %d %d %d]; its own middle (%d, %d)",
+                      x, y, tilt, (i32)m[0], (i32)m[1], (i32)m[2], (i32)m[3], (i32)m[4], (i32)m[5], (i32)m[6], (i32)m[7], (i32)m[8], (int)UFO_OX, (int)UFO_OY);
+        }
+        show(n_ufo[k][variant], 1);
+        show(n_ufo[k][1 - variant], 0);
+        show(n_ufolegs[k][variant], ufo_land[k] > UFO_LEGS_AT);
+        if (!dark) {                                                               // its lights: the antenna's, and two that run round the rim
+            int i = ufo_light + 2 * k;
+            while (i >= UFO_LIGHTS) i -= UFO_LIGHTS;
+            int j = i == 0 ? UFO_LIGHTS - 1 : i - 1;
+            place(n_ufolite[k][0], UFO_LIGHT_X[i], UFO_LIGHT_Y[i]);
+            place(n_ufolite[k][1], UFO_LIGHT_X[j], UFO_LIGHT_Y[j]);
+            show(n_ufoblink[k], 0);
+        }
+        if (has) {                                                                 // the kind under the glass, with the saucer's own matrix; its name in the knob's colour
+            int c = used[kind] < COPIES ? used[kind]++ : COPIES - 1;
+            rotate_about(n_ufoem[kind][c][off], tilt, UFO_OX * Q, UFO_OY * Q, x - UFO_OX * Q, y - UFO_OY * Q);
+            shown_em[kind][c][off] = 0;
+            int colour = off ? LABEL_DARK0 + k : k;
+            scale_about(n_label[TYPES + kind][colour], 1280, 1280, UFO_LABEL_X * Q, 84 * Q, x - UFO_LABEL_X * Q, UFO_NAME_DY * Q);
+            shown_name[kind][colour] = 1;
+        } else {
+            scale_about(n_ufonone[k], 1280, 1280, UFO_LABEL_X * Q, 84 * Q, x - UFO_LABEL_X * Q, UFO_NAME_DY * Q);
+        }
+        show(n_ufonone[k], !has);
+#ifdef OP1F_R2_LFO_COPY
+        int block[8] = {0};
+        if (kind == KIND_VALUE || kind == KIND_RANDOM) lfo19_read_block(v.slot, k, block);
+        int route[2] = {block[2], kind == KIND_RANDOM ? block[7] : block[3]};
+        route_label(k, has ? kind : -1, route, x);
+#endif
+        place(n_ufoarrow[k], x - UFO_LABEL_X * Q, UFO_NAME_DY * Q);
+        show(n_ufoarrow[k], shift);
+        if (k == v.lamp && has && !off && ufo_arc[k] == 0 && ufo_land[k] == 0) {   // the searchlight: under the LFO whose page T4 opens, while it hovers in its place
+            beam = 1;
+            beam_x = x;
+            beam_ground = UFO_GROUND_Q[p];
+#ifdef OP1F_R2_LFO_COPY
+            beam_y = y;
+            beam_value = (int)ufo_level[k];
+#endif
+        }
+    }
+
+    ufo_seeded = 1;
+    for (int kind = 0; kind < LFO_KINDS; ++kind) {
+        for (int c = 0; c < COPIES; ++c) { show(n_ufoem[kind][c][0], shown_em[kind][c][0]); show(n_ufoem[kind][c][1], shown_em[kind][c][1]); }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) show(n_label[TYPES + kind][c], shown_name[kind][c]);
+    }
+    int phase = (ufo_frames >> 3) & 1;                                             // the beam's dashes crawl: two phases by turns
+    if (beam) {
+#ifdef OP1F_R2_LFO_COPY
+        // Artwork runs from y=93.5 to y=178.5 (85px). Keep pool fixed; map top to
+        // hull+1.5 and bottom to pool center. The live destination value widens and
+        // narrows the beam around its middle while the saucer stays still.
+        i32 top = beam_y + 1536;
+        i32 bottom = beam_ground + UFO_POOL_DY * Q;
+        i32 sy = ((bottom - top) * 771 + 32768) >> 16;
+        int value = beam_value;
+        if (value < 0) value = 0;
+        if (value > 32767) value = 32767;
+        i32 sx = 614 + ((value * 820) >> 15);  // about 0.6x .. 1.4x
+        scale_about(n_ufobeam[phase], sx, sy, UFO_OX * Q, 95744, beam_x - UFO_OX * Q, top - 95744);
+#else
+        place(n_ufobeam[phase], beam_x - UFO_OX * Q, -12 * Q);
+#endif
+        place(n_ufopool, beam_x - UFO_OX * Q, beam_ground + UFO_POOL_DY * Q - UFO_POOL_Y * Q);
+    }
+    show(n_ufobeam[phase], beam);
+    show(n_ufobeam[1 - phase], 0);
+    show(n_ufopool, beam);
+#ifdef OP1F_R2_LFO_COPY
+    show(live_group, 0);
+#endif
+    // what moves under the glass
+    place_lit(p_ufonote, 0, (2560 * sin_q(d08)) >> 10);                             // the note bobs
+    rotate_lit(p_ufoboat, (8 * sin_q(d2)) >> 10, UFO_BOAT_X, UFO_BOAT_Y, 0, (1536 * sin_q(d2 + 90)) >> 10);   // the boat rocks and rides
+    {
+        i32 u = phase_unit(ph1);                                                   // the die: a throw a second
+        rotate_lit(p_ufodie, phase_deg(ph1), UFO_DIE_X, UFO_DIE_Y, 0, -9 * ((4 * u * (1023 - u)) >> 10));
+    }
+    rotate_lit(p_ufogyro, (14 * sin_q(d4)) >> 10, UFO_GYRO_X, UFO_GYRO_Y, 0, 0);    // the gimbal leans
+    rotate_lit(p_ufoplug, (9 * sin_q(d2)) >> 10, UFO_PLUG_X, UFO_PLUG_Y, 0, 0);     // the plug swings
+    place_lit(p_ufopuck, 0, -((UFO_PUCK_TRAVEL * ufo_puck) >> 10));                 // the puck: up at a note, down again
+    // the backdrop: stars that twinkle, the dish, the flag, a shooting star now and then
+    for (int i = 0; i < UFO_STARS; ++i) show(n_ufotw[i], 0);
+    rotate_about(n_ufodish, (28 * sin_q(d4)) >> 10, UFO_DISH_X * Q, UFO_DISH_Y_Q, 0, 0);
+    show(n_ufoflag[0], 0);
+    show(n_ufoflag[1], 0);
+    u32 since = ufo_frames - ufo_shoot_from;
+    if (since >= (u32)UFO_SHOOT_EVERY) { ufo_shoot_from = ufo_frames; since = 0; }
+    if (since < (u32)UFO_SHOOT_FRAMES) place(n_ufoshoot, 130 * Q + (i32)since * 2997, 10 * Q + (i32)since * 749);
+    show(n_ufoshoot, 0);
+    dress_card(v.turn_move ? -1 : v.turn_knob, v.turn_age, v.turn_knob >= 0 && v.turn_knob < WAGONS && v.kind[v.turn_knob] >= 0 && v.kind[v.turn_knob] < LFO_KINDS ? TYPES + v.kind[v.turn_knob] : NONE_INDEX);
+}
+
+#endif
+
+// ---------------------------------------------------------------- the page, dressed from the chain
+
+static FX_ONLY void dress(int host, const Op1fChainView& v, int running) {
+    int shift = STOCK_SHIFT() != 0;
+    int shown_label[CARGOS][LABEL_VARIANTS];
+    for (int t = 0; t < CARGOS; ++t) for (int c = 0; c < LABEL_VARIANTS; ++c) shown_label[t][c] = 0;
+    int shown_car[CARGOS][COPIES], shown_dim[CARGOS][COPIES], shown_none[COPIES], used[CARGOS], used_none = 0;   // H4: a type's copies handed out in position order
+    for (int t = 0; t < CARGOS; ++t) { used[t] = 0; for (int c = 0; c < COPIES; ++c) { shown_car[t][c] = 0; shown_dim[t][c] = 0; } }
+    for (int c = 0; c < COPIES; ++c) shown_none[c] = 0;
+    int shown_none_label = 0, links = 0, lamp_placed = 0;
+    if (!positions_seeded) {                                                       // the first frame starts the wagons where they stand
+        for (int p = 0; p < WAGONS; ++p) { int k = v.order[p] & 3; ax[k] = (FIRST_X + PITCH * p) * Q; ay[k] = 0; last_target_x[k] = FIRST_X + PITCH * p; }
+        positions_seeded = 1;
+    }
+    i32 prev_right = LOCO_RIGHT * Q, prev_y = (FLOOR_Y * Q) + (5 * Q) / 2;
+    int wheel_deg = phase_deg(ph_small);
+    for (int p = 0; p < WAGONS; ++p) {
+        int k = v.order[p] & 3;
+        int t = v.type[k];
+        int has = t >= 0 && t < TYPES;
+        int off = has && !v.coupled[k];
+        int refused = v.full && v.refused_knob == k && v.refused_type >= 0 && v.refused_type < TYPES;
+        i32 target_x = FIRST_X + PITCH * p;
+        i32 target_y = off ? SIDING_DY : (refused ? SAG_DY : 0);
+        if (last_target_x[k] != target_x) {                                        // a move: the turned wagon hops, the other slides
+            if (v.turn_move && v.turn_knob == k && v.turn_age <= 2) { hop[k] = HOP_FRAMES; ++hops; }
+            last_target_x[k] = target_x;
+        }
+        ax[k] += (target_x * Q - ax[k]) >> 1;                                       // the slide: half the way per frame (H3b; H3 eased five sixteenths)
+        ay[k] += (target_y * Q - ay[k]) >> 1;
+        i32 hop_q = 0;
+        if (hop[k] > 0) {                                                           // the hop (H3b): an arc of 22 pixels over 8 frames, then a 5-pixel landing bounce over 4
+            int i = HOP_FRAMES - hop[k];
+            if (i < HOP_ARC_FRAMES) hop_q = -HOP_HEIGHT * sin_q((i * 45) >> 1);     // 22.5 degrees per frame, the half turn in 8
+            else hop_q = -BOUNCE_HEIGHT * sin_q((i - HOP_ARC_FRAMES) * 45);          // 45 degrees per frame, the half turn in 4
+            --hop[k];
+        }
+        i32 x = ax[k], y = ay[k] + hop_q;
+        // the chassis: normal, dim on the siding, sketched with squashed wheels under a refused pick
+        place(n_chassis[k], x, y);
+        place(n_chassisdim[k], x, y);
+        place(n_chassissq[k], x, y);
+        show(n_chassis[k], !off && !refused);
+        show(n_chassisdim[k], off);
+        show(n_chassissq[k], refused && !off);
+        for (int w = 0; w < 2; ++w) {                                              // the wheels turn with the train (local centres)
+            i32 cx_q = (w == 0 ? 14 : WAGON_W - 14) * Q;
+            rotate_about(n_wheel[k][w], wheel_deg, cx_q, WHEEL_Y_Q, 0, 0);
+            rotate_about(n_wheeld[k][w], wheel_deg, cx_q, WHEEL_Y_Q, 0, 0);
+        }
+        // the character: the effect's, dim on the siding, the tumbleweed on an empty wagon
+        if (has) {
+            int c = used[t] < COPIES ? used[t]++ : COPIES - 1;
+            if (off) { place(n_dim[t][c], x, y); shown_dim[t][c] = 1; }
+            else { place(n_car[t][c], x, y); shown_car[t][c] = 1; }
+        } else {
+            int c = used_none < COPIES ? used_none++ : COPIES - 1;
+            place(n_car_none[c], x, y);
+            shown_none[c] = 1;
+        }
+        // the label: the knob's colour, its dark step on the siding (H3b), the refused effect's name in red during the flash
+        if (refused) {
+            place(n_label[v.refused_type][LABEL_RED], x, hop_q);
+            shown_label[v.refused_type][LABEL_RED] = 1;
+        } else if (has) {
+            int colour = off ? LABEL_DARK0 + k : k;
+            place(n_label[t][colour], x, hop_q);
+            shown_label[t][colour] = 1;
+        } else {
+            place(n_label_none, x, hop_q);
+            shown_none_label = 1;
+        }
+        show(n_siding[p], off);
+        show(n_sag[p], refused && !off);
+        if (!off) {                                                                // the link from the wagon before (the locomotive first), spanning the sidings
+            i32 this_y = (FLOOR_Y * Q) + (5 * Q) / 2 + ay[k];
+            segment(n_link[links], prev_right + Q + Q / 2, prev_y, x - Q - Q / 2, this_y);
+            show(n_link[links], 1);
+            ++links;
+            prev_right = x + WAGON_W * Q;
+            prev_y = this_y;
+        }
+        if (k == v.mirror) { place(n_lamp, x, y); lamp_placed = 1; }
+        place(n_hint[k], x, 0);
+        show(n_hint[k], shift);
+    }
+    for (int i = links; i < WAGONS; ++i) show(n_link[i], 0);
+    for (int c = 0; c < COPIES; ++c) show(n_car_none[c], shown_none[c]);
+    for (int t = 0; t < CARGOS; ++t) {
+        for (int c = 0; t < TYPES && c < COPIES; ++c) { show(n_car[t][c], shown_car[t][c]); show(n_dim[t][c], shown_dim[t][c]); }
+        for (int c = 0; c < LABEL_VARIANTS; ++c) show(n_label[t][c], shown_label[t][c]);
+    }
+    show(n_label_none, shown_none_label);
+    show(n_lamp, lamp_placed);
+    // the dial: the needle from the stop at the left (0 %) to the stop at the right (100 % of the ceiling)
+    int pct = v.cost_percent < 0 ? 0 : (v.cost_percent > 100 ? 100 : v.cost_percent);
+    int deg = 180 - ((pct * 1843 + 512) >> 10);                                     // 1.8 degrees per percent, no division (the module links no runtime)
+    rotate_about(n_needle, deg, 0, 0, DIAL_X * Q, DIAL_Y * Q);                      // drawn at the origin: turned about it, then translated to the dial (H3b; H3 turned it about the dial and it left the screen)
+    for (int i = 0; i < MATRIX_WORDS; ++i) needle_matrix[i] = last_matrix[i];
+    needle_pct = pct;
+    rotate_about(n_needlered, v.full ? 0 : deg, 0, 0, DIAL_X * Q, DIAL_Y * Q);
+    show(n_needle, !v.full);
+    show(n_needlered, v.full);
+    show(n_full, v.full);
+    dress_card(v.turn_knob, v.turn_age, v.turn_knob >= 0 && v.turn_knob < WAGONS && v.type[v.turn_knob] >= 0 && v.type[v.turn_knob] < TYPES ? v.type[v.turn_knob] : NONE_INDEX);
+    dress_world(running);
+    dress_characters();
+}
+
+// ---------------------------------------------------------------- the frame, the page
+
+// The train's document is made (T3 and T4 open a page only then). R15: in lfo's copy its own, the UFOs'.
+extern "C" int op1f_train_available() OP1F_NAMED("op1f_train_available");
+extern "C" int op1f_train_available() {
+    return screen_built;
+}
+
+#ifndef OP1F_R2_LFO_COPY
+// R2: for lfo's copy, which answers by it while this pack runs.
+extern "C" int op1f_fx_train_page_ready() OP1F_NAMED("op1f_fx_train_page_ready");
+extern "C" int op1f_fx_train_page_ready() { return screen_built; }
+
+// R2: the document the page shows for the host now, 0 for none (the mode's own screen), in the order the
+// controllers' screen answers had (H5, H5b, I6, I8): the presets' save screen or list over the train, the LFO
+// presets' over the UFOs, the UFOs, the train.
+static void* page_wanted(int host) {
+    if (host == 0) {
+        if (&op1f_presets_available != 0 && op1f_presets_available() && &op1f_chain_screen_wanted != 0) { int id = op1f_chain_screen_wanted(0); if (id) return PRESETS_DOCUMENT(id); }   // H5: the list over the train; H5b: the save screen over both
+        if (&op1f_presets_available != 0 && op1f_presets_available() && &op1f_lfopresets_screen_wanted != 0) { int id = op1f_lfopresets_screen_wanted(); if (id) return PRESETS_DOCUMENT(id); }   // I8: the same two for the LFO presets, over the LFO page
+        if (screen_built && &op1f_lfotrain_open != 0 && op1f_lfotrain_open()) return (void*)screen_object[1];   // I6: the LFO train on T4 is the same page with other cargo
+        if (screen_built && &op1f_chain_train_open != 0 && op1f_chain_train_open(0)) return (void*)screen_object[1];
+        return 0;
+    }
+    if (host == 1) {
+        if (&op1f_presets_available != 0 && op1f_presets_available() && &op1f_chain_screen_wanted != 0) { int id = op1f_chain_screen_wanted(1); if (id) return PRESETS_DOCUMENT(id); }
+        if (screen_built && &op1f_chain_train_open != 0 && op1f_chain_train_open(1)) return (void*)screen_object[1];
+        return 0;
+    }
+    return 0;
+}
+
+// R2: which of the two is open for the host: 2 the UFOs, 1 the train, 0 neither. A change to one of them is a page
+// opened by a key (T3, T4), which comes over another pack's page as it always did.
+static u32 page_view(int host) {
+    if (host == 0 && &op1f_lfotrain_open != 0 && op1f_lfotrain_open()) return 2u;
+    if ((host == 0 || host == 1) && &op1f_chain_train_open != 0 && op1f_chain_train_open(host)) return 1u;
+    return 0u;
+}
+
+// R2: the page step's words, shared by the display thread and the key thread: single words, each written whole.
+static void* volatile page_asked;                  // the document last asked of the base, 0 for none (or closed)
+static volatile u32 page_view_was;                 // page_view at the last step
+static volatile u32 page_other;                    // the frame's word: another pack's page lies on top
+static volatile u32 page_steps, page_shows, page_closes, page_waits, page_refused;   // since the start, for the frame's line
+static void* volatile page_refused_doc;            // the document the base last refused, 0 once another was taken
+static volatile u32 page_flags = OP1F_PAGE_STAYS;  // R4b: the flag the page is asked with, 0 once a base answered 0 to it
+static volatile u32 page_unflagged, page_away;     // R4b: asks a base took only without the flag; frames the step waited out of its mode
+static u32 page_said[7], page_countdown;
+// The heals (the display thread's alone): what the frame's `page` says against what the step asked.
+static u32 heal_closes, heal_shows;                // since the start, for the frame's line
+static u32 heal_stale_shown, heal_stale_missing;   // frames in a row a heal's state was seen
+static u32 heal_round;                             // heals made for the page shown or the document wanted now
+static void* heal_for;                             // the document wanted when heal_round counted
+enum { HEAL_SHOWN_FRAMES = 2, HEAL_MISSING_FRAMES = 4, HEAL_MOST = 3 };
+
+// The PC's tests run the other thread's step between the word and the call here; nothing on the unit.
+#ifndef PAGE_SEAM
+#define PAGE_SEAM() ((void)0)
+#endif
+
+// R4b: the page asked of the base with the flag OP1F_PAGE_STAYS, and asked again at once with none when a base
+// answers 0 to it (a base before 26 knows no flag); from then on with none. 1 when the base took the request.
+static int page_ask(void* want) {
+    u32 flags = page_flags;
+    if (op1f_page_show(&OWN_CARD, want, flags)) return 1;
+    if (flags == 0 || !op1f_page_show(&OWN_CARD, want, 0)) return 0;
+    page_flags = 0;
+    ++page_unflagged;
+    return 1;
+}
+
+// R2: the page asked of the base or closed, only when what is wanted changed. From the frame and from a key.
+static __attribute__((noinline)) void page_step(int host) {
+    ++page_steps;
+    void* want = page_wanted(host);
+    u32 view = page_view(host), was = page_view_was;
+    page_view_was = view;
+    void* asked = page_asked;
+    if (want == 0) {
+        if (asked == 0) return;
+        page_asked = 0;
+        PAGE_SEAM();
+        ++page_closes;
+        op1f_page_close(&OWN_CARD);                                                // closed also from under another pack's page
+        return;
+    }
+    int over = view != 0 && view != was && page_other != 0;                        // the train or the UFOs opened: over the other pack's page
+    if (want == asked && !over) return;
+    if (page_other != 0 && !over) { ++page_waits; return; }                         // another pack's page on top: shown when it closes
+    page_asked = want;
+    PAGE_SEAM();
+    if (page_ask(want)) { ++page_shows; page_refused_doc = 0; }                  // R4b: with the flag, or without
+    else { ++page_refused; page_refused_doc = want; }                              // not asked again for the same document
+}
+
+// R2: the frame's step after the page step (the display thread). The two threads' steps each write the word before
+// they call the base, so where one runs between the other's word and its call, the base can be left showing a page
+// nothing wants, or not showing one the word says was asked. The frame's `page` says what the GUI shows, so:
+//   shown, not wanted: nothing is wanted for the mode and the frame names this pack's page HEAL_SHOWN_FRAMES frames
+//     in a row (a close, from a key or the frame, is taken at the base's next frame, before the page is named): the
+//     page closed again;
+//   wanted, not shown: the word holds what is wanted, the frame names no page of any pack and the screen is not the
+//     base's (its own top page names none) HEAL_MISSING_FRAMES frames in a row (a request is taken at the base's next
+//     frame and named from the frame after, two frames at most): asked again, unless the base refused that document.
+//     Only while the disk mode is closed and the frame's mode is the host the step works for: a page the base closed
+//     for a mode change is not asked again in the new mode.
+// At most HEAL_MOST heals for one page shown or one document wanted, so a base that will not is not asked for ever.
+static void page_heal(const Op1fFrame* now, int host) {
+    void* want = page_wanted(host);
+    void* asked = page_asked;
+    if (want != heal_for) { heal_for = want; heal_round = 0; }
+    if (want == 0 && asked == 0 && now->page == &OWN_CARD) {
+        if (++heal_stale_shown >= (u32)HEAL_SHOWN_FRAMES && heal_round < (u32)HEAL_MOST) {
+            heal_stale_shown = 0;
+            ++heal_round;
+            ++heal_closes;
+            op1f_page_close(&OWN_CARD);
+        }
+    } else {
+        heal_stale_shown = 0;
+    }
+    u32 disk = now->bytes >= 36u ? now->disk : 0u;                                // the disk mode open: the computer's screen, no page of ours asked
+    int same_mode = host >= 0 && now->mode == (u32)host;                           // the base's mode word and the one the step works from agree
+    if (want != 0 && want == asked && now->page == 0 && now->screen != (u32)TRAIN_SCREEN_ID && page_other == 0 && want != page_refused_doc &&
+        disk == 0 && same_mode) {
+        if (++heal_stale_missing >= (u32)HEAL_MISSING_FRAMES && heal_round < (u32)HEAL_MOST) {
+            heal_stale_missing = 0;
+            ++heal_round;
+            ++heal_shows;
+            if (!page_ask(want)) page_refused_doc = want;                       // R4b: with the flag, or without
+        }
+    } else {
+        heal_stale_missing = 0;
+        if (now->page == &OWN_CARD && want != 0) heal_round = 0;                    // shown: a later stuck page has its heals again
+    }
+}
+
+#define PAGE_FRAME op1f_train_page_frame
+extern "C" void op1f_train_page_frame(const Op1fFrame* now) OP1F_NAMED("op1f_train_page_frame");
+
+// R2: the page step after a key, from the chain's key handlers and the LFO presets' (the firmware's key thread).
+// Writes no line.
+extern "C" void op1f_train_page_now(int host) OP1F_NAMED("op1f_train_page_now");
+extern "C" void op1f_train_page_now(int host) { page_step(host); }
+
+// R2: once a frame from the pack's frame function, after the page is dressed: whether another pack's page is on top,
+// the page step, and a line when its counts moved (at most every PRINT_FRAMES frames).
+extern "C" void PAGE_FRAME(const Op1fFrame* now) {
+    page_other = now->page != 0 && now->page != &OWN_CARD ? 1u : 0u;
+    int mode = (int)RD32(MODE_GUI);
+    int host = mode == 0 || mode == 1 ? mode : -1;
+    if (host >= 0 && now->mode != (u32)host) {                                     // R4c: another mode: the step waits for the instrument's
+        if (page_flags == 0) page_asked = 0;                                       // R4b: a base that refused the flag closed the page: asked again at the first frame back
+        ++page_away;
+    } else {
+        page_step(host);
+    }
+    page_heal(now, host);
+    if (++page_countdown < (u32)PRINT_FRAMES) return;
+    page_countdown = 0;
+    u32 now_counts[7] = { page_steps, page_shows, page_closes, page_waits, page_refused, heal_shows, heal_closes };
+    int moved = 0;
+    for (int i = 1; i < 7; ++i) if (now_counts[i] != page_said[i]) moved = 1;
+    if (!moved) return;
+    for (int i = 0; i < 7; ++i) page_said[i] = now_counts[i];
+    STOCK_LOG(3, LOG_FILE, 7, "train page: '%s' %u shown, %u closed, %u waited under another pack's page, %u refused by the base, %u asked again and %u closed again out of step; %u steps since the start",
+              OWN_CARD.name, now_counts[1], now_counts[2], now_counts[3], now_counts[4], now_counts[5], now_counts[6], now_counts[0]);
+}
+
+extern "C" void op1f_train_frame() OP1F_NAMED("op1f_train_frame");
+extern "C" void op1f_train_frame() {
+    int chain = &op1f_chain_view != 0;                                             // J5h: the effect train's unit is there (the pack fx train runs)
+    if (!chain && &op1f_lfotrain_view == 0) return;                                // neither the train nor the LFOs: no screen is made, nothing is said
+    build_screen();
+    int mode = (int)RD32(MODE_GUI);
+    int host = (mode == 0 || mode == 1) ? mode : -1;
+    Op1fChainView view;
+    view.known = 0; view.open = 0; view.bypassed = 0; view.peak = 0; view.cost_percent = 0;   // what is read of it below when no unit fills it
+    int have_view = 0;
+    if (host >= 0 && chain) {
+        op1f_chain_view(host, &view);
+        have_view = view.known;
+        if (view.peak > last_peak) last_peak = view.peak;
+        if (view.peak >= (u32)RUN_PEAK) run_hold = RUN_HOLD_FRAMES;
+        else if (run_hold > 0) --run_hold;
+    } else if (run_hold > 0) {
+        --run_hold;
+    }
+    int running = run_hold > 0;
+    lfo_mode = 0;
+    Op1fLfoTrainView lv;
+    lv.open = 0;
+    if (&op1f_lfotrain_view != 0) op1f_lfotrain_view(&lv);                         // I7: the LFO page, the UFOs (I6 dressed the train's wagons from this view)
+    lfo_mode = host == 0 && (have_view || !chain) && lv.open != 0;                 // J5h: without the train's unit the LFO unit's view alone says so
+    if (screen_built && host >= 0 && ((have_view && view.open) || lfo_mode)) {     // with the train's unit there: have_view && (view.open || lfo_mode), as before
+        if (scene_is_ufo != lfo_mode) {                                            // the other scene: its world shown, the first one's nodes out
+            show_scene(lfo_mode);
+            scene_is_ufo = lfo_mode;
+        }
+        advance_phases(running);
+        if (lfo_mode) { dress_ufo(lv); ++lfo_frames; }
+        else dress(host, view, running);
+        if (!matrices_logged && !lfo_mode) {                                                    // H3b: the needle's matrix as applied, once, for the read-out (its tip from the words: x2 = 4 pixels)
+            matrices_logged = 1;
+            const u32* m = needle_matrix;
+            i32 tip_x = (((i32)m[0] * 4 + (i32)m[6]) * 100) >> 10, tip_y = (((i32)m[1] * 4 + (i32)m[7]) * 100) >> 10;
+            STOCK_LOG(3, LOG_FILE, 5, "train matrices: needle at %d%% = [%d %d %d %d %d %d %d %d %d], tip x100 (%d, %d), the dial at (%d, %d)",
+                      needle_pct, (i32)m[0], (i32)m[1], (i32)m[2], (i32)m[3], (i32)m[4], (i32)m[5], (i32)m[6], (i32)m[7], (i32)m[8], tip_x, tip_y, (int)DIAL_X, (int)DIAL_Y);
+        }
+        ++frames_shown;
+        ++frames_period;
+        if (running) ++frames_running;
+        if (view.bypassed) ++bypass_frames;
+        last_shown_host = host;
+    } else {
+        positions_seeded = 0;                                                      // the next opening places the wagons where they stand
+        ufo_seeded = 0;
+        for (int k = 0; k < WAGONS; ++k) hop[k] = 0;
+    }
+    if (++print_countdown >= (u32)PRINT_FRAMES) {
+        print_countdown = 0;
+        if (frames_period) {
+            STOCK_LOG(3, LOG_FILE, 4, "train: %u frames shown this period (%u in all, %u running, %u as the lfo page), host %d, cost %d%%, peak %u, %u card shows, %u hops, %u ufo moves, %u landings and take-offs",
+                      frames_period, frames_shown, frames_running, lfo_frames, last_shown_host, have_view ? view.cost_percent : -1, last_peak, card_shows, hops, ufo_moves, ufo_landings);
+            frames_period = 0;
+            last_peak = 0;
+        }
+    }
+}
+
+#else
+
+// ---------------------------------------------------------------- R15: lfo 12, the UFO page as the layer's page
+
+enum { ASK_UFO = 0, STAND_LINES = 4 };
+extern "C" void op1f_lfo4_view(int place, Op1fLfoTrainView* out) OP1F_NAMED("op1f_lfo4_view");   // build_i_lfo4.cpp: a place's four
+extern "C" int op1f_lfo12_ufo_place(const Op1fFrame* now) OP1F_NAMED("op1f_lfo12_ufo_place");   // build_r15_lfo_input.cpp: the place to dress, or -1
+extern "C" int op1f_lfo12_presets_screen() OP1F_NAMED("op1f_lfo12_presets_screen");             // build_r2_lfopresets.cpp: the save screen's id, the list's, or 0
+
+static int stand_given;                             // the base took the document as the layer's page
+static u32 stand_refusals, stand_lines;
+static int dressed_place = -1;                      // the place dressed at the last frame, -1 for none
+static void* presets_asked;                         // the presets' document shown over the UFO page, 0 for none
+static void* presets_refused_doc;                   // the document the base last refused, 0 once another is wanted
+static u32 presets_shows, presets_closes, presets_refused, presets_said[3], presets_countdown;
+
+// Once a frame from lfo_frame: the document made once, given to the base as the page of the layer "ufo" (ask 0) until
+// it takes it, the UFO scene shown, and the UFOs dressed for the place op1f_lfo12_ufo_place names; with no place, or
+// another, the next dressing places the saucers where they stand. A line when frames were dressed in the period.
+// R31 (lfo 13): the document is made only at the first frame the UFO page is wanted: op1f_lfo12_ufo_place names a
+// place (the base says the page is up, T4 was just pressed on a riding sound, or its stock LFO page or the list of
+// LFO kinds is up, which T4 leaves for the UFOs), but not while screen 77 shows another pack's page (fx train's train
+// on T3). Until then no picture is parsed; lfo 12 made it at its first frame. Where the page comes before the
+// document, the base's blank page with the name "ufo" stands in for one frame (the stand-in takes effect at the next).
+extern "C" void op1f_lfo_ufo_frame(const Op1fFrame* now) OP1F_NAMED("op1f_lfo_ufo_frame");
+extern "C" void op1f_lfo_ufo_frame(const Op1fFrame* now) {
+    int place = op1f_lfo12_ufo_place(now);
+    if (!screen_built) {
+        int other = now->screen == (u32)TRAIN_SCREEN_ID && now->page != 0 && now->page != &OWN_CARD;
+        if (place < 0 || other || screen_failed) return;
+        build_screen();
+        if (!screen_built) return;
+        STOCK_LOG(3, LOG_FILE, 10, "ufo page: the document made when first wanted, at frame %u (screen %u, place %d)", now->frame, now->screen, place);
+    }
+    if (!stand_given) {
+        stand_given = op1f_page_stand_in(&OWN_CARD, ASK_UFO, (void*)screen_object[1]);
+        if (!stand_given) ++stand_refusals;
+        if (stand_lines < (u32)STAND_LINES && (stand_given || stand_refusals == 1u)) {
+            ++stand_lines;
+            STOCK_LOG(3, LOG_FILE, 8, "ufo page: the document %08x %s by the base as the page of the layer ufo at frame %u", screen_object[1], stand_given ? "taken" : "refused", now->frame);
+        }
+    }
+    if (scene_is_ufo != 1) { show_scene(1); scene_is_ufo = 1; }
+    lfo_mode = 1;
+    if (place >= 0) {
+        if (place != dressed_place) ufo_seeded = 0;
+        dressed_place = place;
+        Op1fLfoTrainView lv;
+        op1f_lfo4_view(place, &lv);
+        dress_ufo(lv);
+        ++lfo_frames;
+        ++frames_shown;
+        ++frames_period;
+        last_shown_host = place;
+    } else {
+        ufo_seeded = 0;
+        dressed_place = -1;
+    }
+    if (++print_countdown < (u32)PRINT_FRAMES) return;
+    print_countdown = 0;
+    if (!frames_period) return;
+    STOCK_LOG(3, LOG_FILE, 4, "ufo page: %u frames dressed this period (%u in all), place %d, %u card shows, %u ufo moves, %u landings and take-offs; the stand-in %s",
+              frames_period, lfo_frames, last_shown_host, card_shows, ufo_moves, ufo_landings, stand_given ? "taken" : "not taken");
+    frames_period = 0;
+}
+
+// Once a frame from lfo_frame, after the presets' two documents are dressed: the list or the save screen shown over the
+// UFO page while the presets unit wants one (the card's one page in the base's stack: the other document comes to the
+// top in its place), closed when it wants neither (the UFO page shows again). A document the base refused is not
+// asked again until another is wanted. A line when the counts moved.
+extern "C" void op1f_lfo_page_frame(const Op1fFrame* now) OP1F_NAMED("op1f_lfo_page_frame");
+extern "C" void op1f_lfo_page_frame(const Op1fFrame* now) {
+    int id = op1f_lfo12_presets_screen();
+    void* want = id != 0 && &op1f_presets_available != 0 && op1f_presets_available() ? PRESETS_DOCUMENT(id) : 0;
+    if (want == 0) {
+        presets_refused_doc = 0;
+        if (presets_asked != 0) {
+            presets_asked = 0;
+            ++presets_closes;
+            op1f_page_close(&OWN_CARD);
+        }
+    } else if (want != presets_asked && want != presets_refused_doc) {
+        if (op1f_page_show(&OWN_CARD, want, 0)) { presets_asked = want; presets_refused_doc = 0; ++presets_shows; }
+        else { presets_refused_doc = want; ++presets_refused; }
+    }
+    if (++presets_countdown < (u32)PRINT_FRAMES) return;
+    presets_countdown = 0;
+    if (presets_said[0] == presets_shows && presets_said[1] == presets_closes && presets_said[2] == presets_refused) return;
+    presets_said[0] = presets_shows;
+    presets_said[1] = presets_closes;
+    presets_said[2] = presets_refused;
+    STOCK_LOG(3, LOG_FILE, 9, "ufo page: the lfo presets shown over it %u times, closed %u, refused by the base %u; at frame %u", presets_shows, presets_closes, presets_refused, now->frame);
+}
+#endif
